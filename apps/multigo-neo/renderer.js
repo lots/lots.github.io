@@ -5723,6 +5723,10 @@
       if (activeMenu && activeMenu !== menu) setMenuOpen(activeMenu, false);
       activeMenu = menu;
     } else if (activeMenu === menu) activeMenu = null;
+    // A fixed popup inside the horizontally scrolling menubar can still be
+    // clipped by WebKit's scroll container. Disable that clipping while a
+    // menu is open so the dropdown is reliably visible on phones.
+    menubar.classList.toggle('menu-open', Boolean(activeMenu));
   }
 
   function openMenu(menu, { focus = null } = {}) {

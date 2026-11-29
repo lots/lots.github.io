@@ -388,6 +388,10 @@ button {
   max-height: var(--toolbar-height);
 }
 
+.app.bars-scroll .menubar.menu-open {
+  overflow: visible;
+}
+
 .app.bars-scroll .menubar > *,
 .app.bars-scroll .toolbar > * {
   flex-shrink: 0;

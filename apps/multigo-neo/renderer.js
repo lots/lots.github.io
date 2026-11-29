@@ -1793,23 +1793,15 @@
     const right = boardRect.right - paneRect.left;
     const bottom = boardRect.bottom - paneRect.top;
 
-    // Seat first, then mirror each bowl independently for a horizontal or
-    // vertical board flip. Rotation is ignored: the players stay seated at the
-    // same edges of the screen.
-    let blackRow = settings.blackAtBottom === false ? 'top' : 'bottom';
-    let whiteRow = blackRow === 'bottom' ? 'top' : 'bottom';
+    // Bowls are tied to the player seats, never to the board transform.
+    // Rotation and flips only redraw the stones; they must not move a player,
+    // the labels, or the bowl at their lower-right hand.
+    const blackRow = settings.blackAtBottom === false ? 'top' : 'bottom';
+    const whiteRow = blackRow === 'bottom' ? 'top' : 'bottom';
     // Each player's bowl sits at their right hand: the bottom player's bowl is
     // on the screen's right, and the top player's bowl on the screen's left.
-    let blackCol = settings.blackAtBottom === false ? 'left' : 'right';
-    let whiteCol = blackCol === 'right' ? 'left' : 'right';
-    if (settings.boardFlipH === true) {
-      blackCol = blackCol === 'right' ? 'left' : 'right';
-      whiteCol = whiteCol === 'right' ? 'left' : 'right';
-    }
-    if (settings.boardFlipV === true) {
-      blackRow = blackRow === 'bottom' ? 'top' : 'bottom';
-      whiteRow = whiteRow === 'bottom' ? 'top' : 'bottom';
-    }
+    const blackCol = settings.blackAtBottom === false ? 'left' : 'right';
+    const whiteCol = blackCol === 'right' ? 'left' : 'right';
 
     const placeBowl = (bowl, row, col) => {
       let x = col === 'right' ? right + gap : left - bowlWidth - gap;

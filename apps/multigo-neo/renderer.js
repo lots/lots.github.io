@@ -4077,7 +4077,8 @@
     setMenuItemChecked('toggle-bowls', !portraitLayout && settings.showBowls !== false);
     setMenuItemDisabled('toggle-bowls', portraitLayout);
     setMenuItemChecked('toggle-auto-layout', settings.autoLayout !== false);
-    setMenuItemChecked('toggle-bar-overflow', settings.barOverflow === 'scroll');
+    setMenuItemChecked('toggle-bar-overflow', narrowBars() || settings.barOverflow === 'scroll');
+    setMenuItemDisabled('toggle-bar-overflow', narrowBars());
     setMenuItemChecked('toggle-hor-ver', portraitLayout);
     $('#tool-toggle-layout')?.setAttribute('aria-pressed', String(portraitLayout));
     setMenuItemChecked('toggle-info-tabs', settings.showInfo);
@@ -6409,6 +6410,7 @@
 
   function updateResponsiveLayout() {
     if (!tree) return;
+    applyBarOverflowMode();
     const shouldPortrait = settings.layoutOrientation === 'vertical'
       || (settings.layoutOrientation !== 'horizontal'
         && settings.autoLayout !== false
@@ -6451,8 +6453,17 @@
     });
   }
 
+  const NARROW_BARS_WIDTH = 820;
+
+  function narrowBars() {
+    return window.innerWidth > 0 && window.innerWidth <= NARROW_BARS_WIDTH;
+  }
+
   function applyBarOverflowMode() {
-    document.querySelector('.app')?.classList.toggle('bars-scroll', settings.barOverflow === 'scroll');
+    // Phones and very narrow browser windows always use one scrolling row for
+    // each bar. The manual wrap/scroll choice still applies on wider windows.
+    const scroll = narrowBars() || settings.barOverflow === 'scroll';
+    document.querySelector('.app')?.classList.toggle('bars-scroll', scroll);
   }
 
   function toggleBarOverflow() {

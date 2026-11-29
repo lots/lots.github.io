@@ -5731,7 +5731,11 @@
     const popup = $('.menu-popup', menu);
     const barRect = menubar.getBoundingClientRect();
     const menuRect = menu.getBoundingClientRect();
-    if (settings.barOverflow === 'scroll') {
+    // On a narrow screen the bars scroll automatically (narrowBars() adds .bars-scroll),
+    // and that scroll container clips an absolutely positioned popup — so anchor the popup
+    // to the viewport instead. Base this on the class actually applied, not the setting.
+    const barsScroll = document.querySelector('.app')?.classList.contains('bars-scroll');
+    if (barsScroll) {
       popup.style.position = 'fixed';
       popup.style.left = `${Math.max(4, Math.min(Math.round(menuRect.left), window.innerWidth - 294))}px`;
       popup.style.top = `${Math.round(barRect.bottom)}px`;

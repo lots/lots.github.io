@@ -112,6 +112,34 @@
       "updated": "2026-11-27"
     },
     {
+      "slug": "opengotha",
+      "title": {
+        "en": "my-OpenGotha",
+        "zh": "my-OpenGotha"
+      },
+      "description": {
+        "en": "A Go tournament manager for the laptop on the club table: register players, draw MacMahon or Swiss pairings, enter results, publish standings and printable sheets. It reads and writes the original OpenGotha XML format and runs from a folder with nothing installed. A study fork — for a real tournament, use the original OpenGotha.",
+        "zh": "放在棋社桌上的围棋比赛管理：报名、MacMahon 或瑞士制编排、录成绩、出版成绩与打印表。读写 OpenGotha 原来的 XML 格式，文件夹拷走就能用，不用安装。这是学习用的分支——正式比赛请用原版 OpenGotha。"
+      },
+      "cta": {
+        "en": "Open the tournament manager",
+        "zh": "打开比赛管理"
+      },
+      "url": "/apps/opengotha/",
+      "icon": "/assets/apps/opengotha.svg",
+      "image": "/assets/apps/opengotha-shot.jpg",
+      "imageShape": "landscape",
+      "imageAlt": {
+        "en": "my-OpenGotha's players tab: twelve registered players with rank, rating, club and country",
+        "zh": "my-OpenGotha 的选手页：12 位报名棋手，含段位、等级分、棋社与国家"
+      },
+      "tags": ["tools"],
+      "badges": ["offline", "desktop"],
+      "repo": "https://github.com/lots/my-OpenGotha",
+      "version": "1.3.0",
+      "updated": "2026-11-29"
+    },
+    {
       "slug": "my-sabaki",
       "title": {
         "en": "my-Sabaki",

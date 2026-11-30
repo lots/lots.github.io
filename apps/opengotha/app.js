@@ -1904,6 +1904,7 @@
   var DICTS = {
     en: {
       "nav.setup": "Setup",
+      "nav.catalog": "Tournaments",
       "nav.players": "Players",
       "nav.pairings": "Pairings",
       "nav.results": "Results",
@@ -1948,6 +1949,7 @@
     },
     fr: {
       "nav.setup": "Configuration",
+      "nav.catalog": "Tournois",
       "nav.players": "Joueurs",
       "nav.pairings": "Appariements",
       "nav.results": "R\xE9sultats",
@@ -1992,6 +1994,7 @@
     },
     zh: {
       "nav.setup": "\u8BBE\u7F6E",
+      "nav.catalog": "\u6BD4\u8D5B\u5217\u8868",
       "nav.players": "\u68CB\u624B",
       "nav.pairings": "\u5BF9\u9635",
       "nav.results": "\u6210\u7EE9",
@@ -2666,7 +2669,7 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       (player) => [player.name, player.firstName, player.club, player.country, player.egfPin, player.rank].join(" ").toLowerCase().includes(q)
     );
   }
-  function renderPlayers(model, { query = "", canEdit = true, canSeePrivate = true, canImport = true } = {}) {
+  function renderPlayers(model, { query = "", canEdit = true, canSeePrivate = true, canImport = true, mobile = false } = {}) {
     const rounds = roundCount(model);
     const players = filterPlayers(model, query);
     return `
@@ -2686,7 +2689,37 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
              <h2>No players yet</h2>
              <p>Add the first player, or import a federation database in a later phase.</p>
              ${canEdit ? '<div class="empty-actions"><button class="btn btn-primary" type="button" data-action="add-player">Add player</button></div>' : ""}
-           </div>` : `<div class="card table-card">
+           </div>` : mobile ? `<div class="mobile-list">
+               ${players.map((player) => {
+      const activeRounds = Array.from({ length: rounds || 0 }, (_, i) => i + 1).filter(
+        (round) => isParticipating(player, round)
+      );
+      return `
+                     <article class="mobile-card" data-key="${escapeHtml2(player.key)}">
+                       <div class="mobile-card-head">
+                         <div>
+                           <strong>${escapeHtml2(player.name)}</strong>
+                           ${player.firstName ? `<span class="muted"> ${escapeHtml2(player.firstName)}</span>` : ""}
+                         </div>
+                         <span class="badge ${player.registeringStatus === "FIN" ? "ok" : "warn"}">${escapeHtml2(player.registeringStatus || "\u2014")}</span>
+                       </div>
+                       <div class="mobile-card-meta">
+                         <span class="mono">${escapeHtml2(player.rank)}</span>
+                         <span>Rating ${escapeHtml2(player.rating) || "\u2014"}</span>
+                         <span>${escapeHtml2(player.club) || "No club"}</span>
+                         <span>${escapeHtml2(player.country) || "\u2014"}</span>
+                       </div>
+                       <div class="mobile-card-foot">
+                         <span class="faint tiny">${activeRounds.length}/${rounds || "\u2014"} rounds${canSeePrivate && player.egfPin ? ` \xB7 PIN ${escapeHtml2(player.egfPin)}` : ""}</span>
+                         ${canEdit ? `<div class="mobile-card-actions">
+                                  <button class="btn btn-small" type="button" data-action="edit-player" data-key="${escapeHtml2(player.key)}">Edit</button>
+                                  <button class="btn btn-small btn-danger" type="button" data-action="delete-player" data-key="${escapeHtml2(player.key)}">Delete</button>
+                                </div>` : ""}
+                       </div>
+                     </article>`;
+    }).join("")}
+               ${players.length === 0 ? '<p class="muted empty-filter">No player matches this search.</p>' : ""}
+             </div>` : `<div class="card table-card">
              <table class="table players">
                <thead>
                  <tr>
@@ -2721,9 +2754,9 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
                          <td><span class="badge ${player.registeringStatus === "FIN" ? "ok" : "warn"}">${escapeHtml2(player.registeringStatus || "\u2014")}</span></td>
                          ${canSeePrivate ? `<td class="mono faint">${escapeHtml2(player.egfPin) || "\u2014"}</td>` : ""}
                          ${canEdit ? `<td class="actions-col">
-                           <button class="btn btn-small" type="button" data-action="edit-player" data-key="${escapeHtml2(player.key)}">Edit</button>
-                           <button class="btn btn-small btn-danger" type="button" data-action="delete-player" data-key="${escapeHtml2(player.key)}">Delete</button>
-                         </td>` : ""}
+                          <button class="btn btn-small" type="button" data-action="edit-player" data-key="${escapeHtml2(player.key)}">Edit</button>
+                          <button class="btn btn-small btn-danger" type="button" data-action="delete-player" data-key="${escapeHtml2(player.key)}">Delete</button>
+                        </td>` : ""}
                        </tr>`;
     }).join("")}
                </tbody>
@@ -2837,7 +2870,7 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     const entry = GAME_RESULTS.find((result) => result.value === baseResult(game.result));
     return entry ? entry.short : "?";
   }
-  function renderPairings(model, { round, canPair = true }) {
+  function renderPairings(model, { round, canPair = true, mobile = false }) {
     const total = roundCount(model);
     const games = gamesForRound(model, round).sort((a, b2) => a.table - b2.table);
     const byes = byesForRound(model, round);
@@ -2861,7 +2894,27 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
                <p class="muted">Scores are computed from rounds 1\u2013${round - 1}. Pairing will create ${Math.floor(
       model.players.length / 2
     )} boards${model.players.length % 2 ? " and one bye" : ""}.</p>
-             </div>` : `<div class="card table-card">
+             </div>` : mobile ? `<div class="mobile-list">
+                 ${games.map((game) => {
+      const white = findPlayer(model, game.white);
+      const black = findPlayer(model, game.black);
+      return `
+                       <article class="mobile-card board-card">
+                         <div class="mobile-card-head">
+                           <span class="board-number">Board ${game.table}</span>
+                           <span>
+                             ${game.handicap && game.handicap !== "0" ? `<span class="badge">H${escapeHtml2(game.handicap)}</span> ` : ""}
+                             <span class="badge">${resultLabel2(game)}</span>
+                           </span>
+                         </div>
+                         <div class="board-line">
+                           <span class="board-player">${escapeHtml2(white ? `${white.name} ${white.firstName}` : game.white)} <span class="faint tiny">${escapeHtml2(white?.rank || "")}</span></span>
+                           <span class="faint tiny">vs</span>
+                           <span class="board-player">${escapeHtml2(black ? `${black.name} ${black.firstName}` : game.black)} <span class="faint tiny">${escapeHtml2(black?.rank || "")}</span></span>
+                         </div>
+                       </article>`;
+    }).join("")}
+               </div>` : `<div class="card table-card">
                <table class="table pairings">
                  <thead>
                    <tr><th class="num">Board</th><th class="num">H</th><th>White</th><th class="result-col">Result</th><th>Black</th></tr>
@@ -2879,15 +2932,15 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     ).join("")}
                  </tbody>
                </table>
-             </div>
-             ${byes.length ? `<div class="card"><h3>Bye</h3>${byes.map((bye) => `<p>${playerCell(model, standings, bye.player)}</p>`).join("")}</div>` : ""}
-             <div class="card">
-               <h3>Checks</h3>
-               <p class="muted">Repeat games are highlighted below; if one appears, the engine had no legal alternative.</p>
-               <ul class="plain-list">
-                 ${repeatChecks(model, round, games).map((message) => `<li>${escapeHtml2(message)}</li>`).join("") || "<li>No repeat games in this round.</li>"}
-               </ul>
              </div>`}
+    ${byes.length ? `<div class="card"><h3>Bye</h3>${byes.map((bye) => `<p>${playerCell(model, standings, bye.player)}</p>`).join("")}</div>` : ""}
+    ${paired ? `<div class="card">
+             <h3>Checks</h3>
+             <p class="muted">Repeat games are highlighted below; if one appears, the engine had no legal alternative.</p>
+             <ul class="plain-list">
+               ${repeatChecks(model, round, games).map((message) => `<li>${escapeHtml2(message)}</li>`).join("") || "<li>No repeat games in this round.</li>"}
+             </ul>
+           </div>` : ""}
   `;
   }
   function repeatChecks(model, round, games) {
@@ -2910,7 +2963,27 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
   }
 
   // app/js/views/results.js
-  function renderResults(model, { round, readOnly = false }) {
+  function winnerOf(game) {
+    const result = baseResult(game.result);
+    if (result === "RESULT_WHITEWINS") return "white";
+    if (result === "RESULT_BLACKWINS") return "black";
+    return null;
+  }
+  function resultDisplay(game) {
+    const entry = GAME_RESULTS.find((result) => result.value === baseResult(game.result));
+    const winner = winnerOf(game);
+    return `<span class="result-value${winner ? ` is-${winner}` : ""}">${escapeHtml2(entry ? entry.label : "\u2014")}</span>`;
+  }
+  function resultControl(game, readOnly) {
+    if (readOnly) return resultDisplay(game);
+    const winner = winnerOf(game);
+    return `<select class="result-select${winner ? ` is-${winner}` : ""}" data-result data-round="${game.round}" data-table="${game.table}" aria-label="Result board ${game.table}">
+    ${GAME_RESULTS.map(
+      (result) => `<option value="${result.value}"${baseResult(game.result) === result.value ? " selected" : ""}>${result.label}</option>`
+    ).join("")}
+  </select>`;
+  }
+  function renderResults(model, { round, readOnly = false, mobile = false }) {
     const total = roundCount(model);
     const games = gamesForRound(model, round).sort((a, b2) => a.table - b2.table);
     const byes = byesForRound(model, round);
@@ -2927,36 +3000,50 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
              <h3>No pairings for round ${round}</h3>
              <p class="muted">Generate the pairings first, then return here to enter results.</p>
              <button class="btn" type="button" data-action="goto-pairings" data-round="${round}">Go to Pairings</button>
-           </div>` : `<div class="card table-card">
-             <table class="table results">
-               <thead>
-                 <tr><th class="num">Board</th><th>White</th><th>Result</th><th>Black</th></tr>
-               </thead>
-               <tbody>
-                 ${games.map((game) => {
+           </div>` : mobile ? `<div class="mobile-list">
+               ${games.map((game) => {
       const white = findPlayer(model, game.white);
       const black = findPlayer(model, game.black);
+      const winner = winnerOf(game);
       return `
-                       <tr>
-                         <td class="num">${game.table}</td>
-                         <td>${escapeHtml2(white ? `${white.name} ${white.firstName}` : game.white)} <span class="faint tiny">${escapeHtml2(white?.rank || "")}</span>${game.handicap && game.handicap !== "0" ? ` <span class="badge">H${escapeHtml2(game.handicap)}</span>` : ""}</td>
-                         <td>
-                           <select class="result-select" data-result data-round="${game.round}" data-table="${game.table}" ${readOnly ? "disabled" : ""} aria-label="Result board ${game.table}">
-                             ${GAME_RESULTS.map(
-        (result) => `<option value="${result.value}"${baseResult(game.result) === result.value ? " selected" : ""}>${result.label}</option>`
-      ).join("")}
-                           </select>
-                         </td>
-                         <td>${escapeHtml2(black ? `${black.name} ${black.firstName}` : game.black)} <span class="faint tiny">${escapeHtml2(black?.rank || "")}</span></td>
-                       </tr>`;
+                     <article class="mobile-card board-card">
+                       <div class="mobile-card-head">
+                         <span class="board-number">Board ${game.table}</span>
+                         ${game.handicap && game.handicap !== "0" ? `<span class="badge">H${escapeHtml2(game.handicap)}</span>` : ""}
+                       </div>
+                       <div class="board-line">
+                         <span class="board-player${winner === "white" ? " is-winner" : ""}">${escapeHtml2(white ? `${white.name} ${white.firstName}` : game.white)} <span class="faint tiny">${escapeHtml2(white?.rank || "")}</span></span>
+                         <span class="faint tiny">vs</span>
+                         <span class="board-player${winner === "black" ? " is-winner" : ""}">${escapeHtml2(black ? `${black.name} ${black.firstName}` : game.black)} <span class="faint tiny">${escapeHtml2(black?.rank || "")}</span></span>
+                       </div>
+                       ${resultControl(game, readOnly)}
+                     </article>`;
     }).join("")}
-               </tbody>
-             </table>
-           </div>
-           ${byes.length ? `<div class="card"><h3>Byes</h3>${byes.map((bye) => {
+             </div>` : `<div class="card table-card">
+               <table class="table results">
+                 <thead>
+                   <tr><th class="num">Board</th><th>White</th><th>Result</th><th>Black</th></tr>
+                 </thead>
+                 <tbody>
+                   ${games.map((game) => {
+      const white = findPlayer(model, game.white);
+      const black = findPlayer(model, game.black);
+      const winner = winnerOf(game);
+      return `
+                         <tr>
+                           <td class="num">${game.table}</td>
+                           <td class="${winner === "white" ? "is-winner" : ""}">${escapeHtml2(white ? `${white.name} ${white.firstName}` : game.white)} <span class="faint tiny">${escapeHtml2(white?.rank || "")}</span>${game.handicap && game.handicap !== "0" ? ` <span class="badge">H${escapeHtml2(game.handicap)}</span>` : ""}</td>
+                           <td>${resultControl(game, readOnly)}</td>
+                           <td class="${winner === "black" ? "is-winner" : ""}">${escapeHtml2(black ? `${black.name} ${black.firstName}` : game.black)} <span class="faint tiny">${escapeHtml2(black?.rank || "")}</span></td>
+                         </tr>`;
+    }).join("")}
+                 </tbody>
+               </table>
+             </div>`}
+    ${byes.length ? `<div class="card"><h3>Byes</h3>${byes.map((bye) => {
       const player = findPlayer(model, bye.player);
       return `<p>${escapeHtml2(player ? `${player.name} ${player.firstName}` : bye.player)}</p>`;
-    }).join("")}</div>` : ""}`}
+    }).join("")}</div>` : ""}
   `;
   }
 
@@ -3328,6 +3415,86 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
                     </form>
                   </div>` : ""}
            ${teams.map((team) => teamCard(team, { ...access, session: state2.session }, directory)).join("")}` : ""}
+  `;
+  }
+
+  // app/js/views/catalog.js
+  var STATUS_LABEL = {
+    running: "Running now",
+    upcoming: "Upcoming",
+    finished: "Finished",
+    unknown: "Tournament"
+  };
+  function dates(item) {
+    if (item.beginDate && item.endDate && item.beginDate !== item.endDate) {
+      return `${item.beginDate} \u2192 ${item.endDate}`;
+    }
+    return item.beginDate || item.endDate || "No dates set";
+  }
+  function catalogCard(item) {
+    if (item.error) {
+      return `
+      <article class="catalog-card">
+        <div class="catalog-head">
+          <div>
+            <h3>${escapeHtml2(item.fileName)}</h3>
+            <p class="faint tiny">Could not read this file</p>
+          </div>
+          <span class="badge warn">Error</span>
+        </div>
+        <p class="muted small">${escapeHtml2(item.error)}</p>
+      </article>`;
+    }
+    const status = item.status || "unknown";
+    return `
+    <article class="catalog-card">
+      <div class="catalog-head">
+        <div>
+          <h3>${escapeHtml2(item.name || item.fileName)}</h3>
+          <p class="faint tiny">${escapeHtml2(item.shortName || item.fileName)}${item.location ? ` \xB7 ${escapeHtml2(item.location)}` : ""}</p>
+        </div>
+        <span class="badge ${status === "running" ? "ok" : status === "upcoming" ? "warn" : ""}">${STATUS_LABEL[status]}</span>
+      </div>
+      <p class="catalog-dates">${escapeHtml2(dates(item))}</p>
+      <div class="catalog-meta">
+        <span>${item.players} player${item.players === 1 ? "" : "s"}</span>
+        <span>${item.rounds} round${item.rounds === 1 ? "" : "s"}</span>
+        <span>latest result: round ${item.latestRound}</span>
+      </div>
+      <div class="catalog-actions">
+        <button class="btn btn-primary btn-small" type="button" data-action="open-catalog-tournament"
+                data-file="${escapeHtml2(item.filePath)}" data-round="${item.latestRound}">
+          View latest results
+        </button>
+        <span class="faint tiny">Round ${item.latestRound} of ${item.rounds}</span>
+      </div>
+    </article>`;
+  }
+  function renderCatalog(state2) {
+    const catalog = state2.catalog || { loading: true, items: [], dir: "" };
+    const running = catalog.items.filter((item) => item.status === "running");
+    const upcoming = catalog.items.filter((item) => item.status === "upcoming");
+    const finished = catalog.items.filter((item) => item.status === "finished" || item.status === "unknown");
+    return `
+    <div class="view-head">
+      <div>
+        <h2>Tournaments</h2>
+        <p>Tournaments found in <code>${escapeHtml2(catalog.dir || "tournamentfiles/")}</code>.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-small" type="button" data-action="refresh-catalog">Refresh</button>
+        ${window.og?.phoneClient ? "" : '<button class="btn btn-small" type="button" data-action="open-tournament">Open file\u2026</button>'}
+      </div>
+    </div>
+    ${catalog.loading ? `<div class="card"><p class="muted">Reading tournament files\u2026</p></div>` : catalog.items.length === 0 ? `<div class="card">
+               <h3>No tournaments found</h3>
+               <p class="muted">Put OpenGotha <code>.xml</code> or <code>.gotha</code> files in
+                 <code>${escapeHtml2(catalog.dir || "tournamentfiles/")}</code> and press Refresh.</p>
+               <button class="btn btn-primary" type="button" data-action="open-tournament">Open a file\u2026</button>
+             </div>` : `${running.length ? `<h3 class="catalog-section">Running now</h3><div class="catalog-grid">${running.map(catalogCard).join("")}</div>` : '<p class="muted catalog-note">No tournament is running today.</p>'}
+             ${upcoming.length ? `<h3 class="catalog-section">Upcoming</h3><div class="catalog-grid">${upcoming.map(catalogCard).join("")}</div>` : ""}
+             ${finished.length ? `<h3 class="catalog-section">Finished / other</h3><div class="catalog-grid">${finished.map(catalogCard).join("")}</div>` : ""}`}
+    ${catalog.error ? `<p class="muted small">${escapeHtml2(catalog.error)}</p>` : ""}
   `;
   }
 
@@ -3935,10 +4102,15 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     aclUsers: [],
     joinRequests: [],
     tournamentAccess: null,
-    directory: []
+    directory: [],
+    mobileSheet: false,
+    phoneStatus: null,
+    preferences: null,
+    catalog: { loading: false, loaded: false, dir: "", items: [], error: null }
   };
   var $ = (selector) => document.querySelector(selector);
   var viewMeta = {
+    catalog: "Running and recent tournaments from tournamentfiles.",
     setup: "Tournament identity, schedule, board rules and McMahon parameters.",
     players: "Registration, ranks and federation identifiers.",
     pairings: "MacMahon and Swiss pairing with weighted constraints (P2).",
@@ -3952,25 +4124,30 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
   function can(capability) {
     return has(state.session, capability);
   }
+  function isPhoneClient() {
+    return window.og?.phoneClient === true;
+  }
   function accessRights() {
     return state.tournamentAccess?.rights || {};
   }
   function canEditResultsNow() {
-    return can("edit_results") && Boolean(accessRights().canEditResults);
+    return !isPhoneClient() && can("edit_results") && Boolean(accessRights().canEditResults);
   }
   function canSaveNow() {
-    return can("save_tournament") || can("edit_results") && Boolean(accessRights().isStaffJudge);
+    return !isPhoneClient() && (can("save_tournament") || can("edit_results") && Boolean(accessRights().isStaffJudge));
   }
   function canPairNow() {
-    return can("run_pairing") && (Boolean(accessRights().canPair) || !state.model);
+    return !isPhoneClient() && can("run_pairing") && (Boolean(accessRights().canPair) || !state.model);
   }
   function canPublishNow() {
-    return can("publish") && (Boolean(accessRights().canPublish) || !state.model);
+    return !isPhoneClient() && can("publish") && (Boolean(accessRights().canPublish) || !state.model);
   }
   function viewAllowed(view) {
     switch (view) {
+      case "catalog":
+        return !state.session.authenticated || state.session.roleId === "fan";
       case "setup":
-        return can("edit_settings");
+        return !isPhoneClient() && can("edit_settings");
       case "players":
         return can("view_players");
       case "pairings":
@@ -3992,6 +4169,7 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     }
   }
   var VIEW_ORDER = [
+    "catalog",
     "players",
     "results",
     "standings",
@@ -4009,6 +4187,10 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     document.querySelectorAll(".nav-item").forEach((element) => {
       if (!element.dataset.view) return;
       element.hidden = !viewAllowed(element.dataset.view);
+      if (!element.title) {
+        const label = element.querySelector("span")?.textContent;
+        if (label) element.title = label;
+      }
     });
     const chip = $("#user-chip");
     if (chip) {
@@ -4017,8 +4199,8 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       chip.title = state.session.authenticated ? `${state.session.roleName} \u2014 account` : "Fan (read-only) \u2014 click to sign in";
     }
     const newButton = $("#btn-new");
-    if (newButton) newButton.hidden = !(can("save_tournament") && can("edit_settings"));
-    const editor = can("edit_players") || can("edit_settings") || can("run_pairing") || can("edit_results") || can("save_tournament");
+    if (newButton) newButton.hidden = isPhoneClient() || !(can("save_tournament") && can("edit_settings"));
+    const editor = !isPhoneClient() && (can("edit_players") || can("edit_settings") || can("run_pairing") || can("edit_results") || can("save_tournament"));
     for (const id of ["#btn-undo", "#btn-redo"]) {
       const button = $(id);
       if (button) button.hidden = !editor;
@@ -4027,6 +4209,93 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       state.view = firstAllowedView();
       updateNav();
     }
+    buildMobileNav();
+  }
+  function mobileIsActive() {
+    return typeof window.matchMedia === "function" && window.matchMedia("(max-width: 699px)").matches;
+  }
+  function mobilePriority() {
+    if (can("manage_users") || can("manage_tournament_access")) {
+      return ["players", "pairings", "results", "standings"];
+    }
+    if (state.session.roleId === "judge") {
+      return ["pairings", "results", "standings", "players"];
+    }
+    return ["players", "results", "standings", "tournament"];
+  }
+  function mobileButtonHtml(view, className) {
+    const source = document.querySelector(`.nav-item[data-view="${view}"]`);
+    const icon = source?.querySelector(".nav-icon")?.outerHTML || "";
+    const label = source?.querySelector("span")?.textContent || view;
+    const key = source?.querySelector("span")?.dataset.i18n || "";
+    return `<button class="${className}" type="button" data-mobile-view="${view}">
+    ${icon}<span${key ? ` data-i18n="${key}"` : ""}>${escapeHtml2(label)}</span>
+  </button>`;
+  }
+  function buildMobileNav() {
+    const nav = $("#mobile-nav");
+    if (!nav) return;
+    const allowed = VIEW_ORDER.filter(viewAllowed);
+    const priority = mobilePriority();
+    const primary = [];
+    for (const view of priority) {
+      if (allowed.includes(view) && !primary.includes(view)) primary.push(view);
+      if (primary.length === 4) break;
+    }
+    for (const view of allowed) {
+      if (primary.length >= 4) break;
+      if (!primary.includes(view)) primary.push(view);
+    }
+    const remaining = allowed.filter((view) => !primary.includes(view));
+    state.mobileRemaining = remaining;
+    nav.innerHTML = primary.map((view) => mobileButtonHtml(view, "mobile-tab")).join("") + (remaining.length ? `<button class="mobile-tab" type="button" data-mobile-more="1" aria-label="More sections">
+           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+           <span>More</span>
+         </button>` : "");
+    nav.hidden = !mobileIsActive();
+  }
+  function openMobileSheet() {
+    state.mobileSheet = true;
+    renderMobileSheet();
+  }
+  function closeMobileSheet() {
+    state.mobileSheet = false;
+    renderMobileSheet();
+  }
+  function renderMobileSheet() {
+    const root = $("#mobile-sheet-root");
+    if (!root) return;
+    if (!state.mobileSheet) {
+      root.innerHTML = "";
+      return;
+    }
+    const remaining = state.mobileRemaining || [];
+    const actions = [];
+    if (!isPhoneClient() && can("save_tournament") && can("edit_settings")) {
+      actions.push('<button type="button" data-action="new-tournament"><span>New tournament</span></button>');
+    }
+    actions.push('<button type="button" data-action="open-tournament"><span>Open tournament</span></button>');
+    actions.push('<button type="button" data-action="toggle-theme"><span>Switch theme</span></button>');
+    if (state.session.authenticated) {
+      actions.push('<button type="button" data-action="open-account"><span>Account</span></button>');
+    } else {
+      actions.push('<button type="button" data-action="open-login"><span>Sign in</span></button>');
+    }
+    root.innerHTML = `
+    <div class="mobile-sheet-backdrop" data-close-sheet>
+      <section class="mobile-sheet" role="dialog" aria-label="More sections">
+        <div class="mobile-sheet-head">
+          <h3>More</h3>
+          <button class="btn btn-ghost btn-icon" type="button" data-close-sheet aria-label="Close">\u2715</button>
+        </div>
+        <div class="mobile-sheet-grid">
+          ${remaining.map((view) => mobileButtonHtml(view, "mobile-sheet-item")).join("")}
+        </div>
+        <h3 style="margin-top:16px">Actions</h3>
+        <div class="mobile-sheet-grid">${actions.join("")}</div>
+      </section>
+    </div>
+  `;
   }
   async function loadSession() {
     try {
@@ -4040,7 +4309,102 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     await refreshTournamentAccess({ renderNow: false });
     render();
     applyI18n();
+    if (state.view === "catalog") void loadCatalog();
     checkRecovery();
+  }
+  function localTodayIso() {
+    const date = /* @__PURE__ */ new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+  function catalogStatus(general) {
+    const today2 = localTodayIso();
+    if (general.beginDate && today2 < general.beginDate) return "upcoming";
+    if (general.endDate && today2 > general.endDate) return "finished";
+    return "running";
+  }
+  function latestRoundWithGames(model) {
+    let latest = 1;
+    for (const game of model.games) {
+      if (Number(game.round) > latest) latest = Number(game.round);
+    }
+    return latest;
+  }
+  async function loadCatalog({ force = false } = {}) {
+    if (!force && state.catalog.loaded && state.catalog.items.length) {
+      if (state.view === "catalog") render();
+      return;
+    }
+    state.catalog = { ...state.catalog, loading: true, error: null };
+    if (state.view === "catalog") render();
+    try {
+      const listing = await window.og?.listTournamentFiles?.();
+      if (!listing) {
+        state.catalog = { loading: false, loaded: true, dir: "tournamentfiles/", items: [], error: null };
+        if (state.view === "catalog") render();
+        return;
+      }
+      const files = (listing.files || []).slice(0, 80);
+      const items = await Promise.all(
+        files.map(async (file) => {
+          try {
+            const data = await window.og?.readTournamentFile?.({ filePath: file.filePath });
+            const model = parseTournament(data.content);
+            const general = model.params.general;
+            return {
+              filePath: file.filePath,
+              fileName: file.fileName,
+              modifiedAt: file.modifiedAt,
+              name: general.name || file.fileName,
+              shortName: general.shortName || "",
+              location: general.location || "",
+              beginDate: general.beginDate || "",
+              endDate: general.endDate || "",
+              players: model.players.length,
+              rounds: roundCount(model),
+              latestRound: latestRoundWithGames(model),
+              status: catalogStatus(general)
+            };
+          } catch (error) {
+            return {
+              filePath: file.filePath,
+              fileName: file.fileName,
+              error: error.message || "Unreadable tournament file."
+            };
+          }
+        })
+      );
+      state.catalog = {
+        loading: false,
+        loaded: true,
+        dir: listing.dir || "tournamentfiles/",
+        items,
+        error: listing.error || null
+      };
+    } catch (error) {
+      state.catalog = {
+        loading: false,
+        loaded: true,
+        dir: "tournamentfiles/",
+        items: [],
+        error: error.message
+      };
+    }
+    if (state.view === "catalog") render();
+  }
+  async function openCatalogTournament(filePath, round) {
+    try {
+      const data = await window.og?.readTournamentFile?.({ filePath });
+      if (!data) return;
+      loadTournament({
+        filePath: data.filePath || filePath,
+        content: data.content,
+        view: "results",
+        round: Number(round) || void 0
+      });
+    } catch (error) {
+      toast(error.message);
+    }
   }
   async function refreshTournamentAccess({ renderNow = true } = {}) {
     if (!state.model) {
@@ -4165,6 +4529,7 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     updateChrome();
     refreshValidation();
     scheduleAutosave();
+    schedulePhonePublish();
   }
   function tournamentName() {
     return state.model?.params?.general?.name?.trim() || "Untitled tournament";
@@ -4196,6 +4561,13 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
   }
   function render() {
     const content = $("#content");
+    if (state.view === "catalog") {
+      content.innerHTML = renderCatalog(state);
+      updateChrome();
+      applyI18n();
+      broadcastProjector();
+      return;
+    }
     if (!state.model) {
       if (state.view === "admin") content.innerHTML = renderAdmin(state);
       else if (state.view === "settings") content.innerHTML = renderSettings();
@@ -4205,6 +4577,7 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       broadcastProjector();
       return;
     }
+    const mobile = mobileIsActive();
     switch (state.view) {
       case "setup":
         content.innerHTML = renderSetup(state.model);
@@ -4217,16 +4590,17 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       case "players":
         content.innerHTML = renderPlayers(state.model, {
           query: state.query,
-          canEdit: can("edit_players"),
+          canEdit: can("edit_players") && !isPhoneClient(),
           canSeePrivate: can("view_player_private"),
-          canImport: can("import_players")
+          canImport: can("import_players") && !isPhoneClient(),
+          mobile
         });
         break;
       case "pairings":
-        content.innerHTML = renderPairings(state.model, { round: state.round, canPair: canPairNow() });
+        content.innerHTML = renderPairings(state.model, { round: state.round, canPair: canPairNow(), mobile });
         break;
       case "results":
-        content.innerHTML = renderResults(state.model, { round: state.round, readOnly: !canEditResultsNow() });
+        content.innerHTML = renderResults(state.model, { round: state.round, readOnly: !canEditResultsNow(), mobile });
         break;
       case "standings":
         content.innerHTML = renderStandings(state.model, { round: state.round });
@@ -4250,6 +4624,79 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     updateChrome();
     applyI18n();
     broadcastProjector();
+    schedulePhonePublish();
+  }
+  var phonePublishTimer = null;
+  function schedulePhonePublish() {
+    if (!window.og?.phonePublish || isPhoneClient()) return;
+    clearTimeout(phonePublishTimer);
+    phonePublishTimer = setTimeout(() => {
+      if (!state.model) return;
+      try {
+        const privateContent = serializeTournament(state.model);
+        const publicModel = JSON.parse(JSON.stringify(state.model));
+        for (const player of publicModel.players || []) {
+          player.egfPin = "";
+          player.ffgLicence = "";
+          player.ffgLicenceStatus = "";
+          player.agaId = "";
+          player.agaExpirationDate = "";
+        }
+        const publicContent = serializeTournament(publicModel);
+        window.og.phonePublish({
+          tournamentId: state.model.meta.ogTournamentId,
+          name: state.model.params.general.name,
+          publicContent,
+          privateContent
+        });
+      } catch {
+      }
+    }, 700);
+  }
+  async function initializePhoneMode() {
+    if (!isPhoneClient()) return;
+    if (state.session.authenticated) {
+      await openSharedTournament();
+      window.og?.onPhoneUpdate?.((event) => {
+        if (event?.type === "access" || event?.type === "join") {
+          void refreshTournamentAccess();
+          return;
+        }
+        clearTimeout(window.__ogPhoneReload);
+        window.__ogPhoneReload = setTimeout(() => {
+          void openSharedTournament();
+        }, 250);
+      });
+      return;
+    }
+    state.view = "catalog";
+    updateNav();
+    render();
+    await loadCatalog();
+  }
+  async function openSharedTournament() {
+    try {
+      const result = await window.og?.openTournament?.();
+      if (result) applySharedResult(result);
+    } catch {
+    }
+  }
+  function applySharedResult(result) {
+    try {
+      const model = parseTournament(result.content);
+      const previousView = state.model ? state.view : null;
+      const previousRound = state.round;
+      state.model = model;
+      state.filePath = result.filePath || null;
+      state.dirty = false;
+      state.round = previousView ? Math.min(Math.max(1, previousRound), roundCount(model)) : nextRound(model);
+      if (previousView && viewMeta[previousView] && viewAllowed(previousView)) state.view = previousView;
+      updateChrome();
+      applyAccess();
+      render();
+      void refreshTournamentAccess();
+    } catch {
+    }
   }
   function renderWelcome() {
     return `
@@ -4285,6 +4732,95 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
   function capitalise(text) {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
+  function renderTournamentFilesPreference() {
+    const prefs = state.preferences;
+    if (!prefs) {
+      return `<p class="muted small">Tournament folder status is loading\u2026</p>
+      <button class="btn btn-small" type="button" data-action="refresh-tournament-files">Refresh</button>`;
+    }
+    return `<p><code>${escapeHtml2(prefs.tournamentFilesDir)}</code>
+      <span class="badge${prefs.custom ? " warn" : " ok"}">${prefs.custom ? "custom" : "default"}</span></p>
+    <div class="export-actions">
+      <button class="btn" type="button" data-action="open-tournament-folder">Open folder</button>
+      <button class="btn" type="button" data-action="choose-tournament-folder">Change folder\u2026</button>
+      <button class="btn btn-small" type="button" data-action="reset-tournament-folder"${prefs.custom ? "" : " disabled"}>Use default</button>
+      <button class="btn btn-small" type="button" data-action="refresh-tournament-files">Refresh</button>
+    </div>`;
+  }
+  async function loadPreferences() {
+    if (isPhoneClient() || !can("edit_settings")) return;
+    try {
+      state.preferences = await window.og?.prefsGet?.() || null;
+    } catch {
+      state.preferences = null;
+    }
+    if (state.view === "settings") render();
+  }
+  async function chooseTournamentFolder() {
+    try {
+      const next = await window.og?.prefsChooseTournamentDir?.();
+      state.preferences = next || state.preferences;
+      render();
+      if (next) toast(`Tournament files: ${next.tournamentFilesDir}`);
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+  async function resetTournamentFolder() {
+    try {
+      const next = await window.og?.prefsResetTournamentDir?.();
+      state.preferences = next || state.preferences;
+      render();
+      toast("Tournament folder reset to default");
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+  function renderPhoneStatus() {
+    const status = state.phoneStatus;
+    if (!status) {
+      return `<p class="muted small">Phone access status is loading\u2026</p>
+      <button class="btn btn-small" type="button" data-action="refresh-phone">Refresh</button>`;
+    }
+    if (!status.enabled) {
+      return `<p><span class="badge">Off</span></p>
+      <p class="muted small">Starting the server opens a port on this PC. Windows may ask for firewall permission; allow it on private networks only.</p>
+      <div class="export-actions">
+        <button class="btn btn-primary" type="button" data-action="toggle-phone">Start phone access</button>
+        <button class="btn btn-small" type="button" data-action="refresh-phone">Refresh</button>
+      </div>`;
+    }
+    return `<p><span class="badge ok">On</span> <span class="faint tiny">${status.clients || 0} connected</span></p>
+    <p class="muted small">Open one of these addresses on the phone (same Wi-Fi):</p>
+    <ul class="plain-list">
+      ${(status.urls || []).map((url) => `<li><code>${escapeHtml2(url)}</code></li>`).join("") || '<li class="muted">No local network address found.</li>'}
+    </ul>
+    ${status.tournamentName ? `<p class="faint tiny">Sharing: ${escapeHtml2(status.tournamentName)}</p>` : '<p class="faint tiny">Open a tournament on the PC to publish it to phones.</p>'}
+    <div class="export-actions">
+      <button class="btn btn-danger" type="button" data-action="toggle-phone">Stop phone access</button>
+      <button class="btn btn-small" type="button" data-action="refresh-phone">Refresh</button>
+    </div>`;
+  }
+  async function loadPhoneStatus() {
+    if (isPhoneClient() || !can("edit_settings")) return;
+    try {
+      state.phoneStatus = await window.og?.phoneStatus?.() || null;
+    } catch {
+      state.phoneStatus = null;
+    }
+    if (state.view === "settings") render();
+  }
+  async function togglePhoneAccess() {
+    try {
+      const status = state.phoneStatus?.enabled ? await window.og?.phoneStop?.() : await window.og?.phoneStart?.();
+      state.phoneStatus = status || null;
+      render();
+      toast(status?.enabled ? `Phone access on${status.urls?.[0] ? `: ${status.urls[0]}` : ""}` : "Phone access off");
+    } catch (error) {
+      toast(error.message);
+      await loadPhoneStatus();
+    }
+  }
   function renderSettings() {
     const i = state.info;
     if (!i) return '<p class="muted">Loading\u2026</p>';
@@ -4304,6 +4840,22 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
         <p>Runtime and storage information for this USB copy.</p>
       </div>
     </div>
+    ${!isPhoneClient() && can("edit_settings") ? `<div class="card">
+             <h3>Phone access</h3>
+             <p class="muted small">
+               Let players, coaches and judges on the same Wi-Fi open this tournament in a phone browser.
+               The PC must stay open; the phone client is read-only except entry requests, teams and account.
+             </p>
+             ${renderPhoneStatus()}
+           </div>` : ""}
+    ${!isPhoneClient() && can("edit_settings") ? `<div class="card">
+             <h3>Tournament files</h3>
+             <p class="muted small">
+               New <strong>Open\u2026</strong> and <strong>Save As\u2026</strong> dialogs start in this folder.
+               The default sits below the app folder and travels with the stick.
+             </p>
+             ${renderTournamentFilesPreference()}
+           </div>` : ""}
     <div class="card">
       <h3>Account</h3>
       <dl class="kv">
@@ -4417,6 +4969,10 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
         state.round = Math.min(Math.max(1, Number(result.round)), roundCount(model));
       }
       if (result.view && viewMeta[result.view]) state.view = result.view;
+      else if (state.view === "catalog") {
+        state.view = "results";
+        state.round = latestRoundWithGames(model);
+      }
       updateNav();
       applyAccess();
       render();
@@ -4764,6 +5320,9 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     document.querySelectorAll(".nav-item").forEach((el) => {
       el.classList.toggle("is-active", el.dataset.view === state.view);
     });
+    document.querySelectorAll("[data-mobile-view]").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.mobileView === state.view);
+    });
   }
   function setView(view) {
     if (!viewMeta[view] || !viewAllowed(view)) return;
@@ -4772,9 +5331,32 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     state.dialog = null;
     renderDialog();
     render();
-    if (view === "settings") loadAudit();
+    if (view === "settings") {
+      loadAudit();
+      loadPhoneStatus();
+      loadPreferences();
+    }
+    if (view === "catalog") loadCatalog();
     if (view === "admin") loadAclData();
     if (view === "tournament") refreshTournamentAccess();
+  }
+  function updateResultWinner(select) {
+    const winner = select.value === "RESULT_WHITEWINS" ? "white" : select.value === "RESULT_BLACKWINS" ? "black" : null;
+    select.classList.toggle("is-white", winner === "white");
+    select.classList.toggle("is-black", winner === "black");
+    const card = select.closest(".board-card");
+    if (card) {
+      const players = [...card.querySelectorAll(".board-player")];
+      players.forEach((element, index) => {
+        element.classList.toggle("is-winner", index === 0 && winner === "white" || index === 1 && winner === "black");
+      });
+    }
+    const row = select.closest("tr");
+    if (row) {
+      const cells = row.querySelectorAll("td");
+      cells[1]?.classList.toggle("is-winner", winner === "white");
+      cells[3]?.classList.toggle("is-winner", winner === "black");
+    }
   }
   function runPairing(round, force) {
     if (!canPairNow()) {
@@ -5323,6 +5905,40 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       case "open-tournament":
         openTournament();
         break;
+      case "open-login":
+        openLogin();
+        break;
+      case "open-account":
+        openAccount();
+        break;
+      case "toggle-theme":
+        cycleTheme();
+        render();
+        break;
+      case "toggle-phone":
+        togglePhoneAccess();
+        break;
+      case "refresh-phone":
+        loadPhoneStatus();
+        break;
+      case "choose-tournament-folder":
+        chooseTournamentFolder();
+        break;
+      case "reset-tournament-folder":
+        resetTournamentFolder();
+        break;
+      case "refresh-tournament-files":
+        loadPreferences();
+        break;
+      case "open-tournament-folder":
+        window.og?.openTournamentFolder?.();
+        break;
+      case "refresh-catalog":
+        loadCatalog({ force: true });
+        break;
+      case "open-catalog-tournament":
+        openCatalogTournament(element.dataset.file, element.dataset.round);
+        break;
       case "add-player":
         openPlayerDialog("add");
         break;
@@ -5457,6 +6073,41 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
       if (state.session.authenticated) openAccount();
       else openLogin();
     });
+    $("#mobile-nav")?.addEventListener("click", (event) => {
+      const more = event.target.closest("[data-mobile-more]");
+      if (more) {
+        openMobileSheet();
+        return;
+      }
+      const tab = event.target.closest("[data-mobile-view]");
+      if (tab) {
+        closeMobileSheet();
+        setView(tab.dataset.mobileView);
+      }
+    });
+    $("#mobile-sheet-root")?.addEventListener("click", (event) => {
+      if (event.target.closest("[data-close-sheet]") && (event.target === event.currentTarget || event.target.closest("button"))) {
+        closeMobileSheet();
+        return;
+      }
+      const tab = event.target.closest("[data-mobile-view]");
+      if (tab) {
+        closeMobileSheet();
+        setView(tab.dataset.mobileView);
+        return;
+      }
+      const action = event.target.closest("[data-action]");
+      if (action) setTimeout(closeMobileSheet, 0);
+    });
+    window.addEventListener("resize", () => {
+      buildMobileNav();
+      if (!mobileIsActive() && state.mobileSheet) closeMobileSheet();
+      renderMobileSheet();
+      clearTimeout(window.__ogResizeTimer);
+      window.__ogResizeTimer = setTimeout(() => {
+        if (state.model) render();
+      }, 140);
+    });
     document.querySelectorAll(".nav-item").forEach((el) => {
       el.addEventListener("click", () => setView(el.dataset.view));
     });
@@ -5543,6 +6194,7 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
         }
         snapshot(`Result board ${target.dataset.table}`);
         setGameResult(state.model, Number(target.dataset.round), Number(target.dataset.table), target.value);
+        updateResultWinner(target);
         audit("result", `round ${target.dataset.round} board ${target.dataset.table}: ${target.value}`);
         markDirty();
         broadcastProjector();
@@ -5662,7 +6314,8 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
         5: "standings",
         6: "publish",
         7: "admin",
-        8: "tournament"
+        8: "tournament",
+        9: "catalog"
       };
       if (map[event.key]) setView(map[event.key]);
     });
@@ -5681,6 +6334,10 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     });
     window.og?.onOpenFile?.(loadTournament);
     window.og?.onImportFile?.((payload) => loadDatabaseFile(payload));
+    window.og?.onPhoneChange?.((change) => {
+      if (change?.type === "join") void loadJoinRequests();
+      if (change?.type === "access") void refreshTournamentAccess();
+    });
   }
   function boot() {
     try {
@@ -5693,7 +6350,8 @@ ${roundList(model).filter((number) => gamesForRound(model, number).length > 0).m
     applyAccess();
     render();
     applyI18n();
-    loadSession();
+    loadSession().then(() => initializePhoneMode()).catch(() => {
+    });
     window.og?.info?.().then((info) => {
       state.info = info;
       $("#mode-pill").textContent = info.mode;

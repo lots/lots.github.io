@@ -21,7 +21,8 @@
       <path d="M10 8l6 4-6 4z" fill="currentColor"/>
     </symbol>
     <symbol id="i-black" viewBox="0 0 24 24">
-<circle cx="12" cy="12" r="8" fill="currentColor"/>
+<circle cx="12" cy="12" r="8.5" fill="currentColor"/>
+<text x="12" y="16" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#fff">B</text>
     </symbol>
     <symbol id="i-delete" viewBox="0 0 24 24">
 <path d="M4 7h16M9 7V4h6v3M6.5 7l1.1 13h8.8L17.5 7M9.5 11v5M14.5 11v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -120,11 +121,16 @@
   <path d="M19 12.5v2.7c0 1.5-1.1 2.6-2.6 2.6H13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M10.5 15.7L13 17.6v-3.8z" fill="currentColor"/>
     </symbol>
+    <symbol id="i-toggle-stones" viewBox="0 0 24 24">
+<circle cx="8" cy="16" r="5.2" fill="#fff" stroke="currentColor" stroke-width="1.6"/>
+<circle cx="16" cy="8" r="5.2" fill="currentColor"/>
+    </symbol>
     <symbol id="i-undo" viewBox="0 0 24 24">
 <path d="M18 5h-7a5 5 0 0 0 0 10h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
     <symbol id="i-white" viewBox="0 0 24 24">
-<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+<circle cx="12" cy="12" r="8" fill="#fff" stroke="currentColor" stroke-width="1.7"/>
+<text x="12" y="16" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="currentColor">W</text>
     </symbol>
     <symbol id="i-zoom-in" viewBox="0 0 24 24">
 <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
@@ -628,6 +634,9 @@
         <button type="button" class="tool" id="tool-autoplay" data-action="toggle-autoplay" title="Auto play (Space)" aria-label="Auto play" aria-pressed="false">
           <svg class="icon"><use href="#i-autoplay"></use></svg>
         </button>
+        <button type="button" class="tool" id="tool-toggle-turn" data-action="toggle-turn" title="Toggle Black/White" aria-label="Toggle who plays next">
+          <svg class="icon"><use href="#i-toggle-stones"></use></svg>
+        </button>
         <button type="button" class="tool tool-text" id="tool-pass" data-action="pass" title="Pass (P)">Pass</button>
         <button type="button" class="tool" id="tool-delete" data-action="delete-node" title="Delete move (Ctrl+Delete)" aria-label="Delete move">
           <svg class="icon"><use href="#i-delete"></use></svg>
@@ -786,6 +795,10 @@
       <div class="splitter splitter-v" id="splitter-v" role="separator"
            aria-orientation="vertical" aria-label="Resize board and side panels"
            aria-valuemin="18" aria-valuemax="82" aria-valuenow="72.6" tabindex="0"></div>
+
+      <div class="splitter splitter-h splitter-p" id="splitter-p" role="separator"
+           aria-orientation="horizontal" aria-label="Resize goban and lower panels"
+           aria-valuemin="20" aria-valuemax="90" aria-valuenow="72" tabindex="0" hidden></div>
 
       <div class="right-column" id="right-column" aria-labelledby="sidebar-heading">
         <div class="sidebar-heading" id="sidebar-heading" title="Sidebar parts: Info tabs, Node Name, Variations, Game Tree, Messages">
@@ -1103,7 +1116,7 @@
       <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
     </div>
     <div class="dialog-body">
-      <p class="about-name">MultiGo Neo <span class="muted">1.1.33</span></p>
+      <p class="about-name">MultiGo Neo <span class="muted">1.1.34</span></p>
       <p>A Go record editor and player modelled on the MultiGo workspace: a 13×13 board,
          game information, a move list, and a status bar in a single-window desktop shell.</p>
       <dl class="about-meta">

@@ -114,6 +114,7 @@
   const messageHead = $('#message-head');
   const rightColumn = $('#right-column');
   const verticalSplitter = $('#splitter-v');
+  const portraitSplitter = $('#splitter-p');
   const horizontalSplitter = $('#splitter-h');
   const messageSplitter = $('#splitter-m');
   const clearMessageButton = $('#clear-message-button');
@@ -360,6 +361,7 @@
     theme: 'classic',
     autoLayout: true,
     layoutOrientation: 'auto',
+    portraitBoardPct: 72,
     rememberBoardSize: true,
     boardWidth: null,
     boardHeight: null,
@@ -440,6 +442,9 @@
         layoutOrientation: ['horizontal', 'vertical'].includes(parsed.layoutOrientation)
           ? parsed.layoutOrientation
           : 'auto',
+        portraitBoardPct: Number.isFinite(Number(parsed.portraitBoardPct))
+          ? clamp(Number(parsed.portraitBoardPct), 25, 90)
+          : 72,
         rememberBoardSize: parsed.rememberBoardSize !== false,
         boardWidth: validBoardSide(parsed.boardWidth),
         boardHeight: validBoardSide(parsed.boardHeight),
@@ -526,7 +531,7 @@
     ['play', 'Play Toolbar'],
     ['view', 'View Toolbar'],
   ];
-  const TOOLBAR_PLAY_ACTIONS = new Set(['toggle-autoplay', 'pass', 'delete-node', 'estimate', 'score']);
+  const TOOLBAR_PLAY_ACTIONS = new Set(['toggle-autoplay', 'toggle-turn', 'pass', 'delete-node', 'estimate', 'score']);
   const TOOLBAR_VIEW_ACTIONS = new Set(['zoom-out', 'zoom-in', 'rotate-cw', 'flip-h', 'flip-v', 'reset-board', 'toggle-fullscreen', 'toggle-hor-ver']);
   const TOOLBAR_TRAVERSE_ACTIONS = new Set(['first', 'fast-prev', 'prev', 'next', 'fast-next', 'last']);
   const TOOLBAR_OPTION_ACTIONS = new Set(['toggle-coords', 'toggle-numbers']);
@@ -3988,6 +3993,7 @@
     const autoIcon = toolAutoPlay.querySelector('use');
     if (autoIcon) autoIcon.setAttribute('href', autoPlaying ? '#i-pause' : '#i-autoplay');
     toolPass.disabled = readOnly || edit;
+    $('#tool-toggle-turn').disabled = readOnly || edit;
     toolEdit.disabled = readOnly;
     toolEdit.setAttribute('aria-pressed', String(edit && !readOnly));
     editbar.hidden = readOnly || !edit;
@@ -5705,6 +5711,12 @@
     scheduleBoardDraw();
   }
 
+  function toggleStoneColor() {
+    const next = selectedTool === 'stone_1' ? 'stone_-1' : 'stone_1';
+    selectTool(next);
+    log(next === 'stone_1' ? 'Stone tool: Black.' : 'Stone tool: White.');
+  }
+
   // Menus ----------------------------------------------------------------
   const menuEls = $$('.menu');
   const menubar = $('.menubar');
@@ -6294,11 +6306,13 @@
     // On phones the board is the app: leave only a compact tree/info strip.
     // A square board cannot use more height than the available width; avoid a
     // large empty strip below it on narrow (phone) screens.
-    const byHeight = Math.round(workspace.clientHeight * 0.72);
+    const pct = clamp(Number(settings.portraitBoardPct) || 72, 25, 90);
+    const byHeight = Math.round(workspace.clientHeight * pct / 100);
     const byWidth = Math.round(paneBoard.clientWidth || workspace.clientWidth);
-    const height = clamp(Math.min(byHeight, byWidth), 260, Math.max(260, workspace.clientHeight - 190));
+    const height = clamp(Math.min(byHeight, byWidth), 220, Math.max(220, workspace.clientHeight - 120));
     document.documentElement.style.setProperty('--portrait-board-height', `${height}px`);
     paneBoard.style.height = `${height}px`;
+    portraitSplitter.setAttribute('aria-valuenow', pct.toFixed(0));
   }
 
   function applyPortraitAccordion() {
@@ -6436,11 +6450,13 @@
     workspace.classList.toggle('is-portrait', shouldPortrait);
     if (shouldPortrait) {
       verticalSplitter.hidden = true;
+      portraitSplitter.hidden = false;
       paneBoard.style.flex = '0 0 auto';
       if (!portraitOpenPanel) portraitOpenPanel = 'tree';
       sizePortraitBoard();
     } else {
       verticalSplitter.hidden = false;
+      portraitSplitter.hidden = true;
       paneBoard.style.height = '';
       document.documentElement.style.removeProperty('--portrait-board-height');
       applyLayout(layout, { persist: false });
@@ -6517,6 +6533,9 @@
   function resetLayout() {
     infoFocusSnapshot = null;
     if (infoDone) infoDone.hidden = true;
+    settings.portraitBoardPct = 72;
+    saveSettings();
+    if (portraitLayout) sizePortraitBoard();
     applyLayout({ ...DEFAULT_LAYOUT });
     applyViewState();
     log('Panel layout reset.');
@@ -6996,8 +7015,12 @@
       else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); runAction(deleteNode); }
       else if (/^[1-9]$/.test(key)) {
         event.preventDefault();
-        const tools = ['stone_1', 'cross', 'triangle', 'square', 'circle', 'line', 'arrow', 'label', 'number'];
-        runAction(() => selectTool(tools[Number(key) - 1]));
+        if (key === '1' && (selectedTool === 'stone_1' || selectedTool === 'stone_-1')) {
+          runAction(toggleStoneColor);
+        } else {
+          const tools = ['stone_1', 'cross', 'triangle', 'square', 'circle', 'line', 'arrow', 'label', 'number'];
+          runAction(() => selectTool(tools[Number(key) - 1]));
+        }
       }
       return;
     }
@@ -7077,6 +7100,79 @@
     if (persist) persistLayout();
     if (tree) applyViewState();
     else scheduleBoardDraw();
+  }
+
+  function setupPortraitSplitter() {
+    let drag = null;
+    const minimum = 220;
+    const maximum = () => Math.max(minimum, workspace.clientHeight - 120);
+    const applyHeight = (height) => {
+      const value = clamp(height, minimum, maximum());
+      document.documentElement.style.setProperty('--portrait-board-height', `${Math.round(value)}px`);
+      paneBoard.style.height = `${Math.round(value)}px`;
+      portraitSplitter.setAttribute('aria-valuenow', String(Math.round(value / workspace.clientHeight * 100)));
+      return value;
+    };
+    const remember = (height) => {
+      settings.portraitBoardPct = clamp(Math.round(height / workspace.clientHeight * 100), 25, 90);
+      saveSettings();
+      sizePortraitBoard();
+      resizeBoard();
+    };
+
+    portraitSplitter.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !portraitLayout) return;
+      event.preventDefault();
+      closeMenus();
+      drag = {
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        startHeight: paneBoard.getBoundingClientRect().height,
+        moved: false,
+        lastHeight: paneBoard.getBoundingClientRect().height,
+      };
+      portraitSplitter.setPointerCapture(event.pointerId);
+      portraitSplitter.classList.add('is-active');
+      document.body.classList.add('is-resizing', 'is-resizing-h');
+    });
+    portraitSplitter.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const delta = event.clientY - drag.startY;
+      if (Math.abs(delta) >= 1) drag.moved = true;
+      drag.lastHeight = applyHeight(drag.startHeight + delta);
+    });
+    const finish = (event, canceled) => {
+      if (!drag || (event && event.pointerId !== drag.pointerId)) return;
+      const state = drag;
+      drag = null;
+      document.body.classList.remove('is-resizing', 'is-resizing-v', 'is-resizing-h');
+      portraitSplitter.classList.remove('is-active');
+      if (portraitSplitter.hasPointerCapture(state.pointerId)) portraitSplitter.releasePointerCapture(state.pointerId);
+      if (!state.moved || canceled) {
+        sizePortraitBoard();
+        resizeBoard();
+        return;
+      }
+      remember(state.lastHeight);
+    };
+    portraitSplitter.addEventListener('pointerup', (event) => finish(event, false));
+    portraitSplitter.addEventListener('pointercancel', (event) => finish(event, true));
+    portraitSplitter.addEventListener('lostpointercapture', (event) => finish(event, true));
+    portraitSplitter.addEventListener('keydown', (event) => {
+      if (!portraitLayout) return;
+      let next = paneBoard.getBoundingClientRect().height;
+      const step = event.shiftKey ? 24 : 8;
+      if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next -= step;
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next += step;
+      else if (event.key === 'Home') next = minimum;
+      else if (event.key === 'End') next = maximum();
+      else if (event.key === 'Enter') next = workspace.clientHeight * 0.72;
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+      const height = applyHeight(next);
+      remember(height);
+    });
   }
 
   function setupSplitter({
@@ -7169,6 +7265,7 @@
     const splitterStackHeight = () => horizontalSplitter.offsetHeight + messageSplitter.offsetHeight;
     const treeMinimum = () => (settings.showTree ? 48 : 0);
     setupSplitter({ splitter: verticalSplitter, pane: paneBoard, container: workspace, axis: 'v' });
+    setupPortraitSplitter();
     setupSplitter({
       splitter: horizontalSplitter,
       pane: paneInfo,

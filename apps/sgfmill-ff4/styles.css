@@ -103,6 +103,41 @@ body.dragging { cursor: col-resize; user-select: none; }
 /* -- explorer ----------------------------------------------------------- */
 
 .hint { color: var(--dim); font-size: 12px; padding: 0 10px; }
+
+/* Consistency findings: an error breaks FF[4], a warning is legal but odd. */
+.findings {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  font-size: 12px;
+}
+.findings li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border-left: 3px solid var(--line);
+  margin-bottom: 2px;
+  background: var(--panel-alt);
+}
+.findings li.error { border-left-color: var(--error); }
+.findings li.warning { border-left-color: var(--preview); }
+.findings .badge {
+  flex: 0 0 58px;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+.findings li.error .badge { color: var(--error); }
+.findings li.warning .badge { color: var(--preview); }
+.findings .where {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  color: var(--text);
+  white-space: nowrap;
+}
+.findings .detail { color: var(--dim); }
 #explorer-hint { margin: 8px 0 4px; }
 #explorer p { padding: 0 10px; }
 #explorer-status {

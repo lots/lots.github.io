@@ -11,6 +11,7 @@ import {
   parseSgfCollection, serialiseGame, nodeMoveLabel, setText,
 } from "./sgf.js";
 import { renderGoban } from "./goban.js";
+import { checkConsistency, ERROR } from "./consistency.js";
 import {
   getSetupAndMoves, positionAfter, positionForNode, treeNodes,
 } from "./moves.js";
@@ -69,6 +70,13 @@ const OPERATIONS = [
     prompt: null,
     help: ["Report properties FF[4] does not define for Go.",
            "Info tab."],
+  },
+  {
+    id: "consistency",
+    label: "Check game consistency",
+    prompt: null,
+    help: ["Check the game against FF[4] and against Go: root, move and setup",
+           "properties in the wrong place, colour clashes, and so on. Info tab."],
   },
   {
     id: "clean",
@@ -533,6 +541,7 @@ function runOperation() {
       properties: showProperties,
       moves: showMoves,
       check: showCheck,
+      consistency: showConsistency,
       clean: writeCleaned,
       to_utf8: writeUtf8,
       split: writeSplit,
@@ -877,6 +886,60 @@ function showCheck() {
   note(report.ok ? "No non-standard properties."
                  : `${report.count()} non-standard properties found.`,
        report.ok ? "ok" : "warn");
+}
+
+/**
+ * Check the game against FF[4] and against Go.
+ *
+ * The errors are FF[4]'s own rules; the warnings are legal SGF that is usually
+ * a mistake. Kept apart, because "your file is invalid" and "your file looks
+ * wrong" are different things to tell someone.
+ */
+function showConsistency() {
+  const report = checkConsistency(state.current.game);
+  const container = element("div");
+  const errors = report.errors.length;
+  const warnings = report.warnings.length;
+
+  if (report.ok) {
+    container.append(element("h3", { text: "Consistent with FF[4] and with Go" }));
+    container.append(element("p", {
+      className: "hint",
+      text: "No problems found: property types are in the right nodes, the " +
+            "players alternate, and the result is readable.",
+    }));
+  } else {
+    const counts = [];
+    if (errors) counts.push(`${errors} error${errors === 1 ? "" : "s"}`);
+    if (warnings) counts.push(`${warnings} warning${warnings === 1 ? "" : "s"}`);
+    container.append(element("h3", { text: counts.join(", ") }));
+
+    const list = element("ul", { className: "findings" });
+    for (const finding of report.findings) {
+      const item = element("li", { className: finding.severity });
+      item.append(element("span", {
+        className: "badge",
+        text: finding.severity === ERROR ? "error" : "warning",
+      }));
+      item.append(element("span", { className: "where", text: finding.where }));
+      item.append(element("span", { className: "detail", text: finding.detail }));
+      list.append(item);
+    }
+    container.append(list);
+    container.append(element("p", {
+      className: "hint",
+      text: errors
+        ? "Errors break FF[4] itself; warnings are legal but usually mistakes."
+        : "All of these are legal FF[4]; they are usually mistakes in a Go game.",
+    }));
+  }
+
+  $("#info-view").replaceChildren(container);
+  showTab("info");
+  note(report.ok ? "Consistent with FF[4] and with Go."
+                 : `${errors} error${errors === 1 ? "" : "s"}, ` +
+                   `${warnings} warning${warnings === 1 ? "" : "s"}.`,
+       report.ok ? "ok" : errors ? "error" : "warn");
 }
 
 // -- writing actions -------------------------------------------------------

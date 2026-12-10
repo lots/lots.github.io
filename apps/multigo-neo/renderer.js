@@ -6860,6 +6860,31 @@
   });
   boardCanvas.addEventListener('pointerup', finishPictureSelection);
   window.addEventListener('pointerup', finishPictureSelection);
+
+  // Use the empty margin around the square goban as navigation:
+  // left/above = previous node on this branch, right/below = next node.
+  paneBoard.addEventListener('click', (event) => {
+    if (countState.active || pictureDialog.open) return;
+    if (event.target.closest('.bowl, .seat-label, button, select, input, label, a')) return;
+    if (event.target === boardCanvas || event.target === boardSelectionCanvas) return;
+    const boardRect = boardCanvas.getBoundingClientRect();
+    if (!boardRect.width || !boardRect.height) return;
+    const x = event.clientX;
+    const y = event.clientY;
+    const outsideX = x < boardRect.left || x > boardRect.right;
+    const outsideY = y < boardRect.top || y > boardRect.bottom;
+    if (!outsideX && !outsideY) return;
+    const dx = x < boardRect.left ? boardRect.left - x : x > boardRect.right ? x - boardRect.right : 0;
+    const dy = y < boardRect.top ? boardRect.top - y : y > boardRect.bottom ? y - boardRect.bottom : 0;
+    // In a corner, use the nearer edge so an outside corner still has one
+    // predictable direction.
+    const previous = dx >= dy
+      ? x < boardRect.left
+      : y < boardRect.top;
+    event.preventDefault();
+    if (previous) goToParent();
+    else goToChild();
+  });
   boardCanvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
   // Counting UI ----------------------------------------------------------

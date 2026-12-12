@@ -36,6 +36,14 @@ const OPERATIONS = [
            "Board tab."],
   },
   {
+    id: "node",
+    label: "Show node N",
+    prompt: "Node number (1 = root)",
+    help: ["Show the position at a numbered node of the tree.",
+           "Nodes count top to bottom, as the tree lists them.",
+           "For a file that is only a setup position, this is the way in."],
+  },
+  {
     id: "tree",
     label: "Show tree (click a move)",
     prompt: null,
@@ -320,6 +328,38 @@ function lastPointOf(plays) {
   return null;
 }
 
+/**
+ * Show the position at a numbered node of the tree.
+ *
+ * A file can be nothing but a setup position, with no moves at all: there is
+ * then no move number to ask for, and no way in through the board operation.
+ * This counts nodes instead, in the order the tree lists them, and shows the
+ * position that node leads to, setup stones included.
+ */
+function showNodePosition() {
+  const record = state.current;
+  const nodes = treeNodes(record.game.getRoot());
+  const value = $("#param-input").value.trim();
+  const index = Number(value);
+  if (!Number.isInteger(index) || index < 1 || index > nodes.length) {
+    note(`Not a node number: ${value} (the game has ${nodes.length}).`, "warn");
+    return;
+  }
+  const node = nodes[index - 1];
+  const side = record.game.getSize();
+  const label = nodeLabel(node, side);
+  drawPosition(() => {
+    const { board, stopped } = positionForNode(record.game, node);
+    const [colour, point] = node.getMove();
+    // Only the node's own move is marked, not an ancestor's.
+    return { board, stopped, plays: colour ? [[colour, point]] : [] };
+  }, {
+    text: `node ${index} of ${nodes.length} (${label})`,
+    classes: [],
+  });
+  note(`Showing node ${index} of ${nodes.length}: ${label}.`, "ok");
+}
+
 function drawFinalPosition() {
   drawPosition(() => positionAfter(state.current.game), captionForFinal());
 }
@@ -536,6 +576,7 @@ function runOperation() {
     }
     const handlers = {
       board: showBoardAtMove,
+      node: showNodePosition,
       tree: showTree,
       info: showGameInformation,
       properties: showProperties,

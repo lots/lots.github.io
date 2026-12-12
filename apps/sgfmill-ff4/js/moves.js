@@ -34,17 +34,27 @@ export function getSetupAndMoves(game) {
 /**
  * Return a board with the first `limit` moves played.
  *
+ * The main line is walked from the root, applying each node's setup stones as
+ * they are met, so a file whose position is set up in a node below the root
+ * still shows its stones. (A setup-only tsumego file is exactly that shape.)
+ *
  * Stops early, without raising, if the game contains an illegal move: a file
  * being inspected should still show what it can.
  */
 export function positionAfter(game, limit = null) {
-  const [start, plays] = getSetupAndMoves(game);
-  const count = limit == null ? plays.length : Math.max(0, limit);
   const board = new Board(game.getSize());
-  const [black, white, empty] = game.getRoot().getSetupStones();
-  board.applySetup(black, white, empty);
+  const plays = [];
   let stopped = false;
-  for (const [colour, point] of plays.slice(0, count)) {
+
+  for (const node of game.mainLine()) {
+    const [black, white, empty] = node.getSetupStones();
+    if (black.length || white.length || empty.length) {
+      board.applySetup(black, white, empty);
+    }
+    const [colour, point] = node.getMove();
+    if (colour !== "b" && colour !== "w") continue;
+    if (limit != null && plays.length >= limit) break;
+    plays.push([colour, point]);
     if (point == null) continue;
     try {
       board.play(point[0], point[1], colour);
@@ -53,7 +63,7 @@ export function positionAfter(game, limit = null) {
       break;
     }
   }
-  return { board, plays: plays.slice(0, count), stopped, start };
+  return { board, plays, stopped };
 }
 
 /**

@@ -180,6 +180,9 @@
           <button type="button" class="menu-item" role="menuitem" data-action="save-board-picture">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Save Board as Picture</span><kbd data-accel="Ctrl+Q">Ctrl+Q</kbd>
           </button>
+          <button type="button" class="menu-item" role="menuitem" data-action="export-game">
+            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Export…</span>
+          </button>
           <div class="menu-separator" role="separator"></div>
           <button type="button" class="menu-item" role="menuitem" data-action="quit">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Quit</span><kbd data-accel="Ctrl+Shift+Q">Ctrl+Shift+Q</kbd>
@@ -1116,7 +1119,7 @@
       <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
     </div>
     <div class="dialog-body">
-      <p class="about-name">MultiGo Neo <span class="muted">1.1.36</span></p>
+      <p class="about-name">MultiGo Neo <span class="muted">1.1.37</span></p>
       <p>A Go record editor and player modelled on the MultiGo workspace: a 13×13 board,
          game information, a move list, and a status bar in a single-window desktop shell.</p>
       <dl class="about-meta">
@@ -1440,6 +1443,35 @@
     <div class="dialog-actions">
       <button type="button" class="btn" id="picture-cancel">Cancel</button>
       <button type="button" class="btn btn-primary" id="picture-ok">OK</button>
+    </div>
+  </dialog>
+
+  <dialog id="export-dialog" class="picture-dialog" aria-labelledby="export-title">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="export-title">Export Game</h2>
+      <button type="button" class="icon-button" id="export-close-icon" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body picture-body">
+      <div class="picture-grid">
+        <label class="dialog-field">Format
+          <select id="export-format">
+            <option value="html">HTML document</option>
+            <option value="pdf">PDF (print)</option>
+          </select>
+        </label>
+      </div>
+      <div class="picture-checks">
+        <label class="check"><input id="export-comments" type="checkbox" checked> Include comments</label>
+        <label class="check"><input id="export-moves" type="checkbox" checked> Include move list</label>
+        <label class="check"><input id="export-info" type="checkbox" checked> Include game information</label>
+      </div>
+      <p class="dialog-help">Exports the current position and the main line up to the current node. HTML downloads a standalone file; PDF opens the browser print dialog where you can choose “Save as PDF”.</p>
+      <p class="picture-status" id="export-status" aria-live="polite"></p>
+      <p class="dialog-error" id="export-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="export-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="export-ok">Export</button>
     </div>
   </dialog>
 

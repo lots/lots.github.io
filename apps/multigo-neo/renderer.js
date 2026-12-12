@@ -325,6 +325,16 @@
   const picturePreviewImage = $('#picture-preview-image');
   const picturePreviewClose = $('#picture-preview-close');
   const picturePreviewCloseIcon = $('#picture-preview-close-icon');
+  const exportDialog = $('#export-dialog');
+  const exportFormat = $('#export-format');
+  const exportComments = $('#export-comments');
+  const exportMoves = $('#export-moves');
+  const exportInfo = $('#export-info');
+  const exportStatus = $('#export-status');
+  const exportError = $('#export-error');
+  const exportOk = $('#export-ok');
+  const exportCancel = $('#export-cancel');
+  const exportCloseIcon = $('#export-close-icon');
   const aboutDialog = $('#about-dialog');
   const shortcutsDialog = $('#shortcuts-dialog');
   const aboutRuntime = $('#about-runtime');
@@ -2291,7 +2301,7 @@
     const aw = [...expandValues(node.data.AW)];
     const ae = [...expandValues(node.data.AE)];
     const marks = Object.fromEntries(MARK_PROPS.map((prop) => [prop, [...expandValues(node.data[prop])]]));
-    const labels = [...(node.data.LB || [])];
+    const labels = [...(node.data.LB || [])].filter((value) => String(value).trim() !== '');
     const lines = Object.fromEntries(['AR', 'LN'].map((prop) => [prop, [...(node.data[prop] || [])]]));
     const dimRanges = [...(currentBoard?.dimmedRanges || [])];
     const dimColors = { ...(currentBoard?.dimmedColors || {}) };
@@ -2324,7 +2334,10 @@
           pointChanged = true;
         }
       }
-      const labelIndex = labels.findIndex((value) => value.startsWith(`${point}:`));
+      // Drago exports point-only LB values (e.g. LB[][aa][ab]...) as well as
+      // the normal "point:text" form. Match the point before the colon so both
+      // shapes are erased instead of being left behind.
+      const labelIndex = labels.findIndex((value) => String(value).split(':', 1)[0] === point);
       if (labelIndex >= 0) {
         labels.splice(labelIndex, 1);
         pointChanged = true;
@@ -2391,7 +2404,7 @@
         return;
       }
     }
-    if ((node.data.LB || []).some((value) => value.startsWith(`${point}:`))) {
+    if ((node.data.LB || []).some((value) => String(value).split(':', 1)[0] === point)) {
       const changed = mutateTree((draft) => removePointFromProperty(draft, nodeId, 'LB', point), { message: null });
       if (changed) logNodeProperty('LB');
       return;
@@ -4447,7 +4460,7 @@
   $$('[data-close-dialog]').forEach((button) => {
     button.addEventListener('click', () => button.closest('dialog')?.close());
   });
-  [aboutDialog, shortcutsDialog, setupDialog, labelDialog, customSizeDialog, toolbarDialog].forEach((dialog) => {
+  [aboutDialog, shortcutsDialog, setupDialog, labelDialog, customSizeDialog, toolbarDialog, exportDialog].forEach((dialog) => {
     dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   });
 
@@ -4459,6 +4472,10 @@
     applyToolbarVisibility();
     renderToolbarCustomize();
   });
+
+  exportOk.addEventListener('click', runExport);
+  exportCancel.addEventListener('click', () => exportDialog.close());
+  exportCloseIcon.addEventListener('click', () => exportDialog.close());
 
   pictureOk.addEventListener('click', confirmPictureDialog);
   pictureCancel.addEventListener('click', closePictureDialog);
@@ -5174,6 +5191,137 @@
     settings.pictureLastSelection = { ...pictureState.selection };
     settings.pictureAuto = pictureAuto.checked;
     saveSettings();
+  }
+
+  function exportBaseName() {
+    const name = filePath ? filePath.split(/[\\/]/).pop().replace(/\.sgf$/i, '') : '';
+    return name || 'multigo-export';
+  }
+
+  function exportRoute() {
+    const route = [];
+    let node = currentNode();
+    while (node) {
+      route.unshift(node);
+      if (node.parentId == null) break;
+      node = tree.get(node.parentId);
+    }
+    return route;
+  }
+
+  function exportMoveText(node) {
+    const move = node.data.B || node.data.W;
+    if (!move) return null;
+    const color = node.data.B ? 'B' : 'W';
+    const value = move[0];
+    if (value === '') return `${color} pass`;
+    const [x, y] = S.sgf.parseVertex(value);
+    return `${color} ${coordLabel(x, y)}`;
+  }
+
+  function buildExportHtml() {
+    const route = exportRoute();
+    const root = tree.root;
+    const title = [rootProperty('PB'), rootProperty('PW')].filter(Boolean).join(' vs ') || 'MultiGo Neo game';
+    const info = exportInfo.checked
+      ? [
+        ['Black', rootProperty('PB')], ['White', rootProperty('PW')],
+        ['Black rank', rootProperty('BR')], ['White rank', rootProperty('WR')],
+        ['Date', rootProperty('DT')], ['Result', rootProperty('RE')],
+        ['Komi', rootProperty('KM')], ['Rules', rootProperty('RU')],
+        ['Handicap', rootProperty('HA')],
+      ].filter(([, value]) => value)
+      : [];
+    const image = boardCanvas.toDataURL('image/png');
+    const moves = exportMoves.checked
+      ? route.slice(1).map((node, index) => {
+        const move = exportMoveText(node);
+        const comment = exportComments.checked && node.data.C ? String(node.data.C[0] || '') : '';
+        if (!move && !comment) return '';
+        return `<li><span class="move">${escapeHtml(move || `${index + 1}.`)}</span>${comment ? `<div class="comment">${escapeHtml(comment).replaceAll('\n', '<br>')}</div>` : ''}</li>`;
+      }).filter(Boolean).join('')
+      : '';
+    const currentComment = exportComments.checked && currentNode()?.data.C
+      ? `<p class="comment">${escapeHtml(String(currentNode().data.C[0] || '')).replaceAll('\n', '<br>')}</p>`
+      : '';
+    const infoHtml = info.length
+      ? `<table class="info">${info.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(String(value))}</td></tr>`).join('')}</table>`
+      : '';
+    const movesHtml = moves ? `<h2>Moves</h2><ol class="moves">${moves}</ol>` : '';
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>
+  :root { color-scheme: light; }
+  body { max-width: 900px; margin: 32px auto; padding: 0 24px; color: #222; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 18px; font-size: 28px; }
+  h2 { margin: 26px 0 8px; font-size: 18px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  .board { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto 24px; }
+  .info { border-collapse: collapse; margin: 0 0 20px; min-width: 320px; }
+  .info th { text-align: left; padding: 4px 18px 4px 0; color: #666; font-weight: 600; }
+  .info td { padding: 4px 0; }
+  .moves { padding-left: 28px; }
+  .moves li { margin: 8px 0; }
+  .move { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .comment { margin-top: 3px; color: #444; white-space: normal; }
+  .muted { color: #777; }
+  @media print { body { margin: 0; padding: 0; max-width: none; } .board { max-width: 60%; } h2 { break-after: avoid; } }
+</style></head><body>
+<h1>${escapeHtml(title)}</h1>
+${image ? `<img class="board" src="${image}" alt="Go board at move ${route.length - 1}">` : ''}
+${infoHtml}
+${currentComment}
+${movesHtml || '<p class="muted">No moves on this branch.</p>'}
+<p class="muted">Exported from MultiGo Neo.</p>
+</body></html>`;
+  }
+
+  function openExportDialog() {
+    if (!tree) return;
+    exportStatus.textContent = '';
+    exportError.textContent = '';
+    exportError.hidden = true;
+    exportDialog.showModal();
+    exportFormat.focus();
+  }
+
+  async function runExport() {
+    const format = exportFormat.value;
+    exportStatus.textContent = 'Preparing export…';
+    exportError.hidden = true;
+    try {
+      const html = buildExportHtml();
+      if (format === 'html') {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${exportBaseName()}.html`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        exportStatus.textContent = 'HTML exported.';
+        log(`Exported ${link.download}.`);
+        return;
+      }
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      frame.srcdoc = html;
+      frame.addEventListener('load', () => {
+        exportStatus.textContent = 'Print dialog opened — choose “Save as PDF”.';
+        setTimeout(() => {
+          frame.contentWindow?.focus();
+          frame.contentWindow?.print();
+        }, 80);
+      }, { once: true });
+      document.body.append(frame);
+      setTimeout(() => frame.remove(), 60000);
+      log('Opened print dialog for PDF export.');
+    } catch (error) {
+      exportError.textContent = error?.message || 'Export failed.';
+      exportError.hidden = false;
+      exportStatus.textContent = '';
+    }
   }
 
   function openPictureDialog() {
@@ -6048,6 +6196,7 @@
     'reload-file': reloadCurrentFile, 'import-branch': importFilesAsBranch,
     'save-sgf': () => saveSgf(false), 'save-sgf-as': () => saveSgf(true),
     'save-board-picture': saveBoardPicture,
+    'export-game': openExportDialog,
     quit: quitApp, undo, redo, 'toggle-edit': toggleEditMode, 'toggle-readonly': toggleReadOnly,
     'delete-node': deleteNode, 'make-main': makeMainVariation,
     'cut-variation': cutVariation, 'cut-after': cutAfterCurrent,

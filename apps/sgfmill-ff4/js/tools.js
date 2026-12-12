@@ -110,9 +110,42 @@ export const FLIP_VERTICAL = "flip_vertical";
 export const FLIP_HORIZONTAL = "flip_horizontal";
 export const ROTATE_CW = "rotate_cw";
 export const ROTATE_ACW = "rotate_acw";
+// Not a geometric transformation: it moves no points and swaps who owns them.
+export const SWITCH_COLOURS = "switch_colours";
+
+/** The transformations that map points. */
 export const TRANSFORMATIONS = [
   FLIP_VERTICAL, FLIP_HORIZONTAL, ROTATE_CW, ROTATE_ACW,
 ];
+
+/** Everything transformGame() accepts. */
+export const ALL_TRANSFORMATIONS = [...TRANSFORMATIONS, SWITCH_COLOURS];
+
+/** Properties that name a player, so the colour switches. */
+const SWAP_PROPERTIES = new Map([
+  ["B", "W"], ["W", "B"],
+  ["AB", "AW"], ["AW", "AB"],
+  ["TB", "TW"], ["TW", "TB"],
+  ["PB", "PW"], ["PW", "PB"],
+  ["BR", "WR"], ["WR", "BR"],
+  ["BT", "WT"], ["WT", "BT"],
+  ["BL", "WL"], ["WL", "BL"],
+  ["OB", "OW"], ["OW", "OB"],
+]);
+
+const swapColour = (value) => {
+  const upper = value.trim().toUpperCase();
+  if (upper === "B") return "W";
+  if (upper === "W") return "B";
+  return value;
+};
+
+const swapWinner = (value) => {
+  const text = value.trim();
+  if (text.slice(0, 2).toUpperCase() === "B+") return "W+" + text.slice(2);
+  if (text.slice(0, 2).toUpperCase() === "W+") return "B+" + text.slice(2);
+  return value;
+};
 
 const POINT_FUNCTIONS = {
   [FLIP_VERTICAL]: (row, col, side) => [side - 1 - row, col],
@@ -142,12 +175,55 @@ const LABEL_PROPERTIES = new Set(["LB"]);
 
 /** Transform a game in place. */
 export function transformGame(game, transformation) {
-  if (!TRANSFORMATIONS.includes(transformation)) {
+  if (!ALL_TRANSFORMATIONS.includes(transformation)) {
     throw new SgfError(`unknown transformation: ${transformation}`);
+  }
+  if (transformation === SWITCH_COLOURS) {
+    switchColours(game);
+    return game;
   }
   const side = game.getSize();
   for (const node of walkNodes(game.getRoot())) {
     transformNode(node, transformation, side);
+  }
+  return game;
+}
+
+/**
+ * Switch the colours of the two players, in every node of the game.
+ *
+ * Moves, setup stones, territory, the players and their clocks, who is to play
+ * and the winner in RE all change sides. HA and KM are left alone (a handicap
+ * belongs to the game, not to a colour), and so are comments, which this cannot
+ * safely rewrite. Switching twice gives back the original game.
+ */
+export function switchColours(game) {
+  for (const node of walkNodes(game.getRoot())) {
+    // Read every value before storing any: AB swaps with AW, so storing as we
+    // go would clobber values still needed.
+    const swaps = new Map();
+    for (const identifier of node.identifiers()) {
+      const target = SWAP_PROPERTIES.get(identifier);
+      if (target) swaps.set(identifier, target);
+    }
+
+    const values = new Map();
+    for (const [identifier, target] of swaps) {
+      values.set(target, node.getRaw(identifier));
+    }
+    if (node.has("PL")) {
+      values.set("PL", (node.getRaw("PL") || []).map(swapColour));
+    }
+    if (node.has("RE")) {
+      values.set("RE", (node.getRaw("RE") || []).map(swapWinner));
+    }
+
+    for (const identifier of swaps.keys()) {
+      if (!values.has(identifier)) node.unset(identifier);
+    }
+    for (const [identifier, newValues] of values) {
+      node.setRaw(identifier, newValues);
+    }
   }
   return game;
 }

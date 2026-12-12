@@ -57,6 +57,16 @@ body {
   border-bottom: 1px solid var(--line);
 }
 #title { font-weight: 700; letter-spacing: 0.01em; }
+/* The version sits right after the name, quieter than it. */
+#version {
+  margin-left: -6px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
 #subtitle { color: var(--dim); font-size: 12px; }
 #target-summary { margin-left: auto; color: var(--dim); font-size: 12px; }
 
@@ -520,6 +530,7 @@ python -m http.server 8000
 
 <header id="header">
   <span id="title">sgfmill-FF4-Toolkit</span>
+  <span id="version">1.1.1</span>
   <span id="subtitle">a web front end for the sgfmill library</span>
   <span id="target-summary"></span>
 </header>
@@ -1179,9 +1190,14 @@ class SgfNode {
     this._properties.set(identifier, values.map(String));
   }
 
+  /** Remove a property entirely. */
+  unset(identifier) {
+    this._properties.delete(identifier);
+  }
+
   set(identifier, value) {
     if (value == null) {
-      this._properties.delete(identifier);
+      this.unset(identifier);
       return;
     }
     this.setRaw(identifier, Array.isArray(value) ? value : [value]);
@@ -1734,9 +1750,42 @@ const FLIP_VERTICAL = "flip_vertical";
 const FLIP_HORIZONTAL = "flip_horizontal";
 const ROTATE_CW = "rotate_cw";
 const ROTATE_ACW = "rotate_acw";
+// Not a geometric transformation: it moves no points and swaps who owns them.
+const SWITCH_COLOURS = "switch_colours";
+
+/** The transformations that map points. */
 const TRANSFORMATIONS = [
   FLIP_VERTICAL, FLIP_HORIZONTAL, ROTATE_CW, ROTATE_ACW,
 ];
+
+/** Everything transformGame() accepts. */
+const ALL_TRANSFORMATIONS = [...TRANSFORMATIONS, SWITCH_COLOURS];
+
+/** Properties that name a player, so the colour switches. */
+const SWAP_PROPERTIES = new Map([
+  ["B", "W"], ["W", "B"],
+  ["AB", "AW"], ["AW", "AB"],
+  ["TB", "TW"], ["TW", "TB"],
+  ["PB", "PW"], ["PW", "PB"],
+  ["BR", "WR"], ["WR", "BR"],
+  ["BT", "WT"], ["WT", "BT"],
+  ["BL", "WL"], ["WL", "BL"],
+  ["OB", "OW"], ["OW", "OB"],
+]);
+
+const swapColour = (value) => {
+  const upper = value.trim().toUpperCase();
+  if (upper === "B") return "W";
+  if (upper === "W") return "B";
+  return value;
+};
+
+const swapWinner = (value) => {
+  const text = value.trim();
+  if (text.slice(0, 2).toUpperCase() === "B+") return "W+" + text.slice(2);
+  if (text.slice(0, 2).toUpperCase() === "W+") return "B+" + text.slice(2);
+  return value;
+};
 
 const POINT_FUNCTIONS = {
   [FLIP_VERTICAL]: (row, col, side) => [side - 1 - row, col],
@@ -1766,12 +1815,55 @@ const LABEL_PROPERTIES = new Set(["LB"]);
 
 /** Transform a game in place. */
 function transformGame(game, transformation) {
-  if (!TRANSFORMATIONS.includes(transformation)) {
+  if (!ALL_TRANSFORMATIONS.includes(transformation)) {
     throw new SgfError(`unknown transformation: ${transformation}`);
+  }
+  if (transformation === SWITCH_COLOURS) {
+    switchColours(game);
+    return game;
   }
   const side = game.getSize();
   for (const node of walkNodes(game.getRoot())) {
     transformNode(node, transformation, side);
+  }
+  return game;
+}
+
+/**
+ * Switch the colours of the two players, in every node of the game.
+ *
+ * Moves, setup stones, territory, the players and their clocks, who is to play
+ * and the winner in RE all change sides. HA and KM are left alone (a handicap
+ * belongs to the game, not to a colour), and so are comments, which this cannot
+ * safely rewrite. Switching twice gives back the original game.
+ */
+function switchColours(game) {
+  for (const node of walkNodes(game.getRoot())) {
+    // Read every value before storing any: AB swaps with AW, so storing as we
+    // go would clobber values still needed.
+    const swaps = new Map();
+    for (const identifier of node.identifiers()) {
+      const target = SWAP_PROPERTIES.get(identifier);
+      if (target) swaps.set(identifier, target);
+    }
+
+    const values = new Map();
+    for (const [identifier, target] of swaps) {
+      values.set(target, node.getRaw(identifier));
+    }
+    if (node.has("PL")) {
+      values.set("PL", (node.getRaw("PL") || []).map(swapColour));
+    }
+    if (node.has("RE")) {
+      values.set("RE", (node.getRaw("RE") || []).map(swapWinner));
+    }
+
+    for (const identifier of swaps.keys()) {
+      if (!values.has(identifier)) node.unset(identifier);
+    }
+    for (const [identifier, newValues] of values) {
+      node.setRaw(identifier, newValues);
+    }
   }
   return game;
 }
@@ -2343,6 +2435,13 @@ const OPERATIONS = [
     help: ["Mirror the board top to bottom.",
            "Choosing it twice returns the board to where it started.",
            "A preview; Run writes it."],
+  },
+  {
+    id: "switch", label: "Switch colour",
+    prompt: "Output file", suffix: "-switch", transform: SWITCH_COLOURS,
+    help: ["Swap the two players' colours: moves, setup stones, territory,",
+           "the players, clocks and the result. HA and KM stay as they are.",
+           "Choosing it twice switches back. A preview; Run writes it."],
   },
   {
     id: "split",

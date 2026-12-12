@@ -18,7 +18,7 @@ import {
 import {
   checkGame, cleanGame, convertGameToUtf8, decodeBytes, describeEncoding,
   detectEncoding, formatPointList, transformGame, FLIP_VERTICAL,
-  FLIP_HORIZONTAL, ROTATE_CW, ROTATE_ACW,
+  FLIP_HORIZONTAL, ROTATE_CW, ROTATE_ACW, SWITCH_COLOURS,
 } from "./tools.js";
 import {
   formatVertex, interpretValue, PROPERTY_TYPES,
@@ -129,6 +129,13 @@ const OPERATIONS = [
     help: ["Mirror the board top to bottom.",
            "Choosing it twice returns the board to where it started.",
            "A preview; Run writes it."],
+  },
+  {
+    id: "switch", label: "Switch colour",
+    prompt: "Output file", suffix: "-switch", transform: SWITCH_COLOURS,
+    help: ["Swap the two players' colours: moves, setup stones, territory,",
+           "the players, clocks and the result. HA and KM stay as they are.",
+           "Choosing it twice switches back. A preview; Run writes it."],
   },
   {
     id: "split",

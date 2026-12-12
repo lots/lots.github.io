@@ -44,9 +44,14 @@ export class SgfNode {
     this._properties.set(identifier, values.map(String));
   }
 
+  /** Remove a property entirely. */
+  unset(identifier) {
+    this._properties.delete(identifier);
+  }
+
   set(identifier, value) {
     if (value == null) {
-      this._properties.delete(identifier);
+      this.unset(identifier);
       return;
     }
     this.setRaw(identifier, Array.isArray(value) ? value : [value]);

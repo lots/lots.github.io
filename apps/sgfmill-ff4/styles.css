@@ -50,6 +50,16 @@ body {
   border-bottom: 1px solid var(--line);
 }
 #title { font-weight: 700; letter-spacing: 0.01em; }
+/* The version sits right after the name, quieter than it. */
+#version {
+  margin-left: -6px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
 #subtitle { color: var(--dim); font-size: 12px; }
 #target-summary { margin-left: auto; color: var(--dim); font-size: 12px; }
 

@@ -64,8 +64,8 @@
         "zh": "sgfmill-FF4-Toolkit"
       },
       "description": {
-        "en": "A browser front end for sgfmill, for putting SGF files in order: find and strip properties outside FF[4], correct a file's real encoding, rotate or flip a board, split a collection, jump straight to a node by number, read a game's tree and position, and check a record for consistency. Sixteen operations, no dependencies, nothing uploaded.",
-        "zh": "sgfmill 的浏览器前端，用来整理 SGF 文件：找出并清掉 FF[4] 之外的属性、修正文件真正的编码、旋转或翻转棋盘、拆分棋谱合集，还能按编号直接跳到某一手、看分支树与局面，并检查棋谱是否自洽。十六项操作，无依赖，文件不上传。"
+        "en": "A browser front end for sgfmill, for putting SGF files in order: find and strip properties outside FF[4], correct a file's real encoding, rotate, flip or switch the colours of a board, split a collection, jump straight to a node by number, read a game's tree and position, and check a record for consistency. Seventeen operations, no dependencies, nothing uploaded.",
+        "zh": "sgfmill 的浏览器前端，用来整理 SGF 文件：找出并清掉 FF[4] 之外的属性、修正文件真正的编码、旋转、翻转或交换双方颜色、拆分棋谱合集，还能按编号直接跳到某一手、看分支树与局面，并检查棋谱是否自洽。十七项操作，无依赖，文件不上传。"
       },
       "cta": {
         "en": "Open the toolkit",

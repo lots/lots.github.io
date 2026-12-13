@@ -104,7 +104,15 @@ function renderMeta(app) {
   return `        <p class="app-meta">${parts.join('<span class="sep" aria-hidden="true">·</span>')}</p>\n`;
 }
 
-function renderApp(app) {
+function renderApp(app, index) {
+  // A soft, stable tint per app: golden-angle spacing keeps neighbouring cards distinct
+  // while the slug hash decides where the sequence starts, so it never reshuffles.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < app.slug.length; i += 1) {
+    hash ^= app.slug.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const hue = Math.round(((hash >>> 0) % 360 + index * 137.508) % 360);
   const shape = app.imageShape === 'portrait' ? 'is-portrait' : 'is-landscape';
   const size = app.image && app.image.toLowerCase().endsWith('.png') ? imageSize(app.image) : null;
   const dims = size ? ` width="${size.width}" height="${size.height}"` : '';
@@ -123,7 +131,7 @@ function renderApp(app) {
         <img src="${esc(app.image)}" alt=""${dims} loading="lazy" decoding="async">
       </a>`
     : '';
-  return `<article class="app-card js-app${app.image ? '' : ' no-shot'}" data-tags="${esc((app.tags || []).join(' '))}">
+  return `<article class="app-card js-app${app.image ? '' : ' no-shot'}" data-tags="${esc((app.tags || []).join(' '))}" style="--card-h:${hue}">
       <div class="app-copy">
 ${badge}        <h3>${both(esc(app.title.en), esc(app.title.zh))}</h3>
         <p>${both(esc(app.description.en), esc(app.description.zh))}</p>

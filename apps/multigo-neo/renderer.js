@@ -419,6 +419,7 @@
     engineColor: 'off',
     countRules: 'japanese',
     showBowls: true,
+    showToolbar: true,
     toolbars: { main: {}, edit: {}, option: {}, traverse: {}, play: {}, view: {} },
   };
   let settings = (() => {
@@ -448,6 +449,7 @@
         showVariations: parsed.showVariations !== false,
         showMessage: parsed.showMessage !== false,
         barOverflow: parsed.barOverflow === 'scroll' ? 'scroll' : 'wrap',
+        showToolbar: parsed.showToolbar !== false,
         treeOpen: parsed.treeOpen !== false,
         messageOpen: parsed.messageOpen !== false,
         nodeNameOpen: parsed.nodeNameOpen === true,
@@ -4265,6 +4267,7 @@
     setMenuItemChecked('toggle-show-edit-comment', settings.showEditComment !== false);
     setMenuItemChecked('toggle-auto-layout', settings.autoLayout !== false);
     setMenuItemChecked('toggle-bar-overflow', narrowBars() || settings.barOverflow === 'scroll');
+    setMenuItemChecked('toggle-toolbar', settings.showToolbar !== false);
     setMenuItemDisabled('toggle-bar-overflow', narrowBars());
     setMenuItemChecked('toggle-hor-ver', portraitLayout);
     $('#tool-toggle-layout')?.setAttribute('aria-pressed', String(portraitLayout));
@@ -6599,6 +6602,7 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     'zoom-out': () => setZoom(settings.zoom / 1.15),
     'zoom-reset': () => setZoom(1),
     'toggle-fullscreen': toggleFullScreen,
+    'toggle-toolbar': toggleToolbar,
     'toggle-tree': toggleTree,
     'toggle-info-tabs': () => toggleSidebarPart('showInfo', 'Info tabs'),
     'toggle-node-name': () => toggleSidebarPart('showNodeName', 'Node Name'),
@@ -7148,6 +7152,21 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
 
   function narrowBars() {
     return window.innerWidth > 0 && window.innerWidth <= NARROW_BARS_WIDTH;
+  }
+
+  function applyShowToolbar() {
+    const bar = $('#main-toolbar');
+    if (bar) bar.hidden = settings.showToolbar === false;
+  }
+
+  function toggleToolbar() {
+    settings.showToolbar = settings.showToolbar === false;
+    saveSettings();
+    applyShowToolbar();
+    syncMenuState();
+    scheduleResponsiveLayout();
+    requestAnimationFrame(resizeBoard);
+    log(`Toolbar ${settings.showToolbar ? 'shown' : 'hidden'}.`);
   }
 
   function applyBarOverflowMode() {
@@ -7994,7 +8013,8 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
   // Boot -----------------------------------------------------------------
   function boot() {
     updateAcceleratorLabels();
-  applyToolbarVisibility();
+    applyToolbarVisibility();
+    applyShowToolbar();
     setTheme(settings.theme, { persist: false, silent: true });
     applyBoardAppearance();
     const stored = readLayout();

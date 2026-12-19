@@ -367,6 +367,10 @@
         <button type="button" class="menu-trigger" id="menu-view" role="menuitem"
                 aria-haspopup="true" aria-expanded="false" aria-controls="popup-view" data-key="v">View</button>
         <div class="menu-popup" id="popup-view" role="menu" aria-labelledby="menu-view" hidden>
+          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-toolbar" aria-checked="true">
+            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Toolbar</span>
+          </button>
+          <div class="menu-separator" role="separator"></div>
           <div class="menu-select-row">
             <label class="menu-select-label" for="view-board-size">Board Size</label>
             <select class="menu-select" id="view-board-size" data-menu-select="size">
@@ -404,63 +408,89 @@
             </select>
           </div>
           <div class="menu-separator" role="separator"></div>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-next-moves" aria-checked="false">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Next Moves</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-siblings" aria-checked="false">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Sibling Variations</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-bowls" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Go Bowls</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-show-edit-comment" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Edit Comment</span>
-          </button>
-          <div class="menu-separator" role="separator"></div>
-          <button type="button" class="menu-item" role="menuitem" data-action="zoom-in">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Zoom In</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="zoom-out">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Zoom Out</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="zoom-reset">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reset Zoom</span>
-          </button>
-          <div class="menu-separator" role="separator"></div>
-          <button type="button" class="menu-item" role="menuitem" data-action="rotate-cw">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Rotate Clockwise</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="flip-h">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Flip Horizontally</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="flip-v">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Flip Vertically</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="reset-board">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reset Board</span><kbd>G</kbd>
-          </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="swap-seats">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Swap Player Sides</span>
-          </button>
+          <div class="menu-submenu">
+            <button type="button" class="menu-item menu-submenu-toggle" role="menuitem" aria-haspopup="true" aria-expanded="false" data-submenu-toggle="view-display">
+              <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Board Display</span><span class="menu-arrow" aria-hidden="true">▸</span>
+            </button>
+            <div class="menu-submenu-items" hidden>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-next-moves" aria-checked="false">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Next Moves</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-siblings" aria-checked="false">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Sibling Variations</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-bowls" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Go Bowls</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-show-edit-comment" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Edit Comment</span>
+              </button>
+            </div>
+          </div>
+          <div class="menu-submenu">
+            <button type="button" class="menu-item menu-submenu-toggle" role="menuitem" aria-haspopup="true" aria-expanded="false" data-submenu-toggle="view-board">
+              <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Board</span><span class="menu-arrow" aria-hidden="true">▸</span>
+            </button>
+            <div class="menu-submenu-items" hidden>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="rotate-cw">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Rotate Clockwise</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="flip-h">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Flip Horizontally</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="flip-v">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Flip Vertically</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="reset-board">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reset Board</span><kbd>G</kbd>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="swap-seats">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Swap Player Sides</span>
+              </button>
+            </div>
+          </div>
+          <div class="menu-submenu">
+            <button type="button" class="menu-item menu-submenu-toggle" role="menuitem" aria-haspopup="true" aria-expanded="false" data-submenu-toggle="view-zoom">
+              <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Zoom</span><span class="menu-arrow" aria-hidden="true">▸</span>
+            </button>
+            <div class="menu-submenu-items" hidden>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="zoom-in">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Zoom In</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="zoom-out">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Zoom Out</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitem" data-action="zoom-reset">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reset Zoom</span>
+              </button>
+            </div>
+          </div>
           <div class="menu-separator" role="separator"></div>
           <button type="button" class="menu-item" role="menuitem" data-action="toggle-fullscreen">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Toggle Full Screen</span><kbd>F11</kbd>
           </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-info-tabs" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Info Tabs</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-node-name" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Node Name</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-variations" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Variations</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-tree" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Game Tree</span>
-          </button>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-messages" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Messages</span>
-          </button>
+          <div class="menu-submenu">
+            <button type="button" class="menu-item menu-submenu-toggle" role="menuitem" aria-haspopup="true" aria-expanded="false" data-submenu-toggle="view-panels">
+              <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Panels</span><span class="menu-arrow" aria-hidden="true">▸</span>
+            </button>
+            <div class="menu-submenu-items" hidden>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-info-tabs" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Info Tabs</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-node-name" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Node Name</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-variations" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Variations</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-tree" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Game Tree</span>
+              </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-messages" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Messages</span>
+              </button>
+            </div>
+          </div>
           <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-auto-layout" aria-checked="true">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Responsive Layout</span>
           </button>

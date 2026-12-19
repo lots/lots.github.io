@@ -533,6 +533,11 @@ button {
   display: none;
 }
 
+/* View > Show Toolbar: hiding the bar gives the workspace the reclaimed height. */
+#main-toolbar[hidden] {
+  display: none;
+}
+
 .editbar::-webkit-scrollbar {
   display: none;
 }

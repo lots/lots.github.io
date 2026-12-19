@@ -36,8 +36,8 @@
         "zh": "MultiGo Neo 围棋打谱"
       },
       "description": {
-        "en": "Load any SGF and walk its variations on a 13×13 board. Red lines mark what White surrounds, blue lines what Black does, and arrows point at the moves worth talking about — the markup I use when teaching beginners. The browser build runs offline; the desktop app adds GTP engines and native dialogs.",
-        "zh": "读入任意 SGF，在 13×13 棋盘上逐手浏览变化。红线标出白棋围住的地方、蓝线标出黑棋的，箭头指向值得讲的那几手——教初学者时我就这样摆。浏览器版可离线使用，桌面版另有 GTP 引擎与原生文件对话框。"
+        "en": "Load any SGF and walk its variations on a 9×9, 13×13 or 19×19 board. Red lines mark what White surrounds, blue lines what Black does, and arrows point at the moves worth talking about — the markup I use when teaching beginners. The browser build runs offline; the desktop app adds GTP engines and native dialogs.",
+        "zh": "读入任意 SGF，在 9×9、13×13 或 19×19 棋盘上逐手浏览变化。红线标出白棋围住的地方、蓝线标出黑棋的，箭头指向值得讲的那几手——教初学者时我就这样摆。浏览器版可离线使用，桌面版另有 GTP 引擎与原生文件对话框。"
       },
       "cta": {
         "en": "Open MultiGo Neo",

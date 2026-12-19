@@ -327,6 +327,10 @@
   const picturePreviewCloseIcon = $('#picture-preview-close-icon');
   const exportDialog = $('#export-dialog');
   const exportFormat = $('#export-format');
+  const exportInterval = $('#export-interval');
+  const exportVariations = $('#export-variations');
+  const exportBranches = $('#export-branches');
+  const exportNodeNames = $('#export-node-names');
   const exportComments = $('#export-comments');
   const exportMoves = $('#export-moves');
   const exportInfo = $('#export-info');
@@ -359,6 +363,7 @@
     zoom: 1,
     showTree: true,
     showInfo: true,
+    showEditComment: true,
     showNodeName: true,
     showVariations: true,
     showMessage: true,
@@ -438,6 +443,7 @@
         zoom: clamp(Number(parsed.zoom) || 1, 0.5, 2),
         showTree: parsed.showTree !== false,
         showInfo: parsed.showInfo !== false,
+    showEditComment: parsed.showEditComment !== false,
         showNodeName: parsed.showNodeName !== false,
         showVariations: parsed.showVariations !== false,
         showMessage: parsed.showMessage !== false,
@@ -874,7 +880,7 @@
     Sidebar: '侧栏', 'Node Name': '节点名称', Messages: '消息',
     README: 'README', Features: '功能', Tutorial: '教程',
     'README (PDF)': 'README (PDF)', 'Features (PDF)': '功能 (PDF)', 'Tutorial (PDF)': '教程 (PDF)',
-    'Show Go Bowls': '显示棋钵', Rules: '规则',
+    'Show Go Bowls': '显示棋钵', 'Show Edit Comment': '显示注释编辑框', Rules: '规则',
     Estimate: '形势判断', Score: '计算胜负', 'Score Result': '计算胜负',
     'Toggle group status.': '点击切换棋块状态。',
     'Please select dead stones.': '请选择死子。',
@@ -896,7 +902,7 @@
     Info: '信息', Comment: '注释', 'Game Tree': '棋谱树', Message: '消息', Clear: '清除',
     Black: '黑方', 'Black rank': '黑方段位', 'Black team': '黑方队伍',
     White: '白方', 'White rank': '白方段位', 'White team': '白方队伍',
-    Result: '结果', Komi: '贴目', Handicap: '让子', Rules: '规则', Date: '日期', Time: '时间',
+    Result: '结果', Komi: '贴目', Handicap: '让子', Rules: '规则', Date: '日期', 'Time limit (s)': '限时（秒）',
     Event: '赛事', Place: '地点', Round: '轮次', 'Game name': '对局名称',
     User: '用户', Source: '来源', Copyright: '版权', Annotation: '备注',
     'Game comment': '对局注释',
@@ -2003,6 +2009,16 @@
     refreshCountLayout();
     syncMenuState();
     log(settings.showBowls ? 'Go bowls shown while counting.' : 'Go bowls hidden.');
+  }
+
+  function toggleShowEditComment() {
+    settings.showEditComment = settings.showEditComment === false;
+    saveSettings();
+    renderComment();
+    syncMenuState();
+    log(settings.showEditComment
+      ? 'Comment edit field shown.'
+      : 'Comment edit field hidden; the rendered comment remains visible.');
   }
 
   function writeCountResult() {
@@ -4094,7 +4110,7 @@
     if (!node) return;
     const text = node.data.C?.[0] || '';
     commentTitle.textContent = node.parentId == null ? t('Root node') : `${t('Node')} ${nodeMoveNumber()}: ${nodeLabel(node, gameSize())}`;
-    commentInput.hidden = readOnly;
+    commentInput.hidden = readOnly || settings.showEditComment === false;
     commentInput.disabled = readOnly;
     commentPreview.hidden = false;
     if (commentNodeId !== node.id || document.activeElement !== commentInput) {
@@ -4246,6 +4262,7 @@
     setMenuItemChecked('toggle-white-first', settings.whiteFirst);
     setMenuItemChecked('toggle-bowls', !portraitLayout && settings.showBowls !== false);
     setMenuItemDisabled('toggle-bowls', portraitLayout);
+    setMenuItemChecked('toggle-show-edit-comment', settings.showEditComment !== false);
     setMenuItemChecked('toggle-auto-layout', settings.autoLayout !== false);
     setMenuItemChecked('toggle-bar-overflow', narrowBars() || settings.barOverflow === 'scroll');
     setMenuItemDisabled('toggle-bar-overflow', narrowBars());
@@ -5198,17 +5215,6 @@
     return name || 'multigo-export';
   }
 
-  function exportRoute() {
-    const route = [];
-    let node = currentNode();
-    while (node) {
-      route.unshift(node);
-      if (node.parentId == null) break;
-      node = tree.get(node.parentId);
-    }
-    return route;
-  }
-
   function exportMoveText(node) {
     const move = node.data.B || node.data.W;
     if (!move) return null;
@@ -5219,8 +5225,251 @@
     return `${color} ${coordLabel(x, y)}`;
   }
 
-  function buildExportHtml() {
-    const route = exportRoute();
+  function exportNodeLabel(node) {
+    return node?.data?.N?.[0] ? String(node.data.N[0]) : '';
+  }
+
+  function svgEscape(value) {
+    return escapeHtml(String(value));
+  }
+
+  function buildBoardSvg(board, moveNumbers = []) {
+    const cols = board.width;
+    const rows = board.height;
+    const margin = 26;
+    const cell = 24;
+    const width = margin * 2 + (cols - 1) * cell;
+    const height = margin * 2 + (rows - 1) * cell;
+    const pos = (x, y) => ({ x: margin + x * cell, y: margin + y * cell });
+    const markerColor = (x, y) => (board.signMap[y]?.[x] > 0 ? '#fff' : '#111');
+    const starPoints = {
+      9: [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]],
+      13: [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]],
+      19: [[3, 3], [9, 3], [15, 3], [3, 9], [9, 9], [15, 9], [3, 15], [9, 15], [15, 15]],
+    };
+    const parts = [];
+    parts.push(`<rect width="${width}" height="${height}" fill="#e5bd7b"/>`);
+    for (let i = 0; i < cols; i += 1) {
+      const p = pos(i, 0);
+      parts.push(`<line x1="${p.x}" y1="${margin}" x2="${p.x}" y2="${height - margin}" stroke="#33240f" stroke-width="1"/>`);
+    }
+    for (let i = 0; i < rows; i += 1) {
+      const p = pos(0, i);
+      parts.push(`<line x1="${margin}" y1="${p.y}" x2="${width - margin}" y2="${p.y}" stroke="#33240f" stroke-width="1"/>`);
+    }
+    for (const [x, y] of starPoints[cols] || []) {
+      const p = pos(x, y);
+      parts.push(`<circle cx="${p.x}" cy="${p.y}" r="2.2" fill="#33240f"/>`);
+    }
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < cols; x += 1) {
+        const sign = board.signMap[y]?.[x] ?? 0;
+        if (!sign) continue;
+        const p = pos(x, y);
+        parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${(cell * 0.47).toFixed(1)}" fill="${sign > 0 ? '#141414' : '#f7f5ee'}" stroke="${sign > 0 ? '#ffffff' : '#6f6a60'}" stroke-width="1.2"/>`);
+      }
+    }
+    for (const range of board.dimmedRanges || []) {
+      let vertices = [];
+      try { vertices = S.sgf.parseCompressedVertices(range); } catch { continue; }
+      if (!vertices.length) continue;
+      const xs = vertices.map(([x]) => x);
+      const ys = vertices.map(([, y]) => y);
+      const x1 = Math.min(...xs);
+      const x2 = Math.max(...xs);
+      const y1 = Math.min(...ys);
+      const y2 = Math.max(...ys);
+      const p1 = pos(x1, y1);
+      const p2 = pos(x2, y2);
+      parts.push(`<rect x="${p1.x - cell * 0.5}" y="${p1.y - cell * 0.5}" width="${(x2 - x1 + 1) * cell}" height="${(y2 - y1 + 1) * cell}" fill="rgba(47,111,237,.18)"/>`);
+    }
+    for (const line of board.lines || []) {
+      const p1 = pos(line.v1[0], line.v1[1]);
+      const p2 = pos(line.v2[0], line.v2[1]);
+      const color = line.color || '#111';
+      parts.push(`<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>`);
+      if (line.type === 'arrow') {
+        const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        const a1 = angle + Math.PI * 0.82;
+        const a2 = angle - Math.PI * 0.82;
+        const r = 7;
+        parts.push(`<path d="M${p2.x},${p2.y} L${p2.x + Math.cos(a1) * r},${p2.y + Math.sin(a1) * r} L${p2.x + Math.cos(a2) * r},${p2.y + Math.sin(a2) * r} Z" fill="${color}"/>`);
+      }
+    }
+    for (const move of moveNumbers) {
+      const sign = board.signMap[move.y]?.[move.x] ?? 0;
+      if (!sign) continue;
+      const p = pos(move.x, move.y);
+      parts.push(`<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="${(cell * 0.4).toFixed(1)}" font-weight="700" fill="${sign > 0 ? '#fff' : '#111'}">${svgEscape(move.label)}</text>`);
+    }
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < cols; x += 1) {
+        const marker = board.markers?.[y]?.[x];
+        if (!marker || marker.type === 'point') continue;
+        const p = pos(x, y);
+        const color = markerColor(x, y);
+        const radius = cell * 0.26;
+        if (marker.type === 'circle') {
+          parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${radius}" fill="none" stroke="${color}" stroke-width="1.6"/>`);
+        } else if (marker.type === 'square') {
+          parts.push(`<rect x="${p.x - radius}" y="${p.y - radius}" width="${radius * 2}" height="${radius * 2}" fill="none" stroke="${color}" stroke-width="1.6"/>`);
+        } else if (marker.type === 'triangle') {
+          parts.push(`<path d="M${p.x},${p.y - radius * 1.12} L${p.x + radius},${p.y + radius * 0.78} L${p.x - radius},${p.y + radius * 0.78} Z" fill="none" stroke="${color}" stroke-width="1.6"/>`);
+        } else if (marker.type === 'cross') {
+          const arm = radius * 0.92;
+          parts.push(`<path d="M${p.x - arm},${p.y - arm} L${p.x + arm},${p.y + arm} M${p.x + arm},${p.y - arm} L${p.x - arm},${p.y + arm}" stroke="${color}" stroke-width="1.6"/>`);
+        } else if (marker.type === 'label') {
+          parts.push(`<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="${cell * 0.42}" font-weight="700" fill="${color}">${svgEscape(marker.label ?? '')}</text>`);
+        }
+      }
+    }
+    for (let x = 0; x < cols; x += 1) {
+      const p = pos(x, 0);
+      const label = coordLabel(x, 0, cols, rows).replace(/\d+$/, '');
+      parts.push(`<text x="${p.x}" y="15" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#33240f">${svgEscape(label)}</text>`);
+      parts.push(`<text x="${p.x}" y="${height - 6}" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#33240f">${svgEscape(label)}</text>`);
+    }
+    for (let y = 0; y < rows; y += 1) {
+      const p = pos(0, y);
+      const label = coordLabel(0, y, cols, rows).replace(/^[A-Z]+/, '');
+      parts.push(`<text x="9" y="${p.y + 4}" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#33240f">${svgEscape(label)}</text>`);
+      parts.push(`<text x="${width - 8}" y="${p.y + 4}" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#33240f">${svgEscape(label)}</text>`);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="board-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Go board ${cols} by ${rows}">${parts.join('')}</svg>`;
+  }
+
+  function collectExportData() {
+    const includeVariations = exportVariations.checked;
+    const interval = clamp(Number(exportInterval.value) || 0, 0, 999);
+    const records = [];
+    const figures = [];
+    const seenFigures = new Set();
+    let lineCounter = 1;
+    const addFigure = (node, moveNo, kind, path) => {
+      if (!node || seenFigures.has(node.id) || figures.length >= 200) return;
+      seenFigures.add(node.id);
+      figures.push({ node, moveNo, kind, name: exportNodeLabel(node), path: path.map((move) => ({ ...move })) });
+    };
+    const walk = (node, depth, parentMoveNo, parentPath, lineId, lineLabel) => {
+      const move = exportMoveText(node);
+      const comment = exportComments.checked && node.data.C ? String(node.data.C[0] || '') : '';
+      const name = exportNodeLabel(node);
+      let moveNo = parentMoveNo;
+      const path = [...parentPath];
+      const rawMove = node.data.B || node.data.W;
+      if (rawMove && rawMove[0] !== '') {
+        const [x, y] = S.sgf.parseVertex(rawMove[0]);
+        moveNo += 1;
+        path.push({ x, y, moveNo });
+      } else if (rawMove) {
+        moveNo += 1;
+      }
+      if (move || comment || name) {
+        records.push({
+          node, depth, moveNo, move, comment, name, lineId, lineLabel,
+          color: node.data.B ? 'B' : node.data.W ? 'W' : null,
+        });
+      }
+      const children = node.children || [];
+      if (children.length > 1 && exportBranches.checked) addFigure(node, moveNo, 'branch', path);
+      if (interval > 0 && moveNo > 0 && moveNo % interval === 0) addFigure(node, moveNo, 'interval', path);
+      if (!children.length) addFigure(node, moveNo, 'final', path);
+      const branchChildren = includeVariations ? children : children.slice(0, 1);
+      branchChildren.forEach((child, index) => {
+        const isVariation = children.length > 1 && index > 0;
+        const childLineId = isVariation ? lineCounter++ : lineId;
+        const childLineLabel = isVariation ? `Variation at move ${moveNo}` : lineLabel;
+        walk(child, depth + (isVariation ? 1 : 0), moveNo, path, childLineId, childLineLabel);
+      });
+    };
+    walk(tree.root, 0, 0, [], 0, 'Main line');
+    if (!figures.length) addFigure(tree.root, 0, 'final', []);
+    const figureByNode = new Map(figures.map((figure) => [figure.node.id, figure]));
+    for (const figure of figures) {
+      let previous = null;
+      let parentId = figure.node.parentId;
+      while (parentId != null) {
+        const candidate = figureByNode.get(parentId);
+        if (candidate && candidate !== figure) { previous = candidate; break; }
+        parentId = tree.get(parentId)?.parentId;
+      }
+      figure.previousMoveNo = previous?.moveNo ?? 0;
+      figure.moveNumbers = figure.path
+        .filter((move) => move.moveNo > figure.previousMoveNo)
+        .map((move) => ({ x: move.x, y: move.y, label: String(move.moveNo) }));
+    }
+    return { records, figures, interval, includeVariations };
+  }
+
+  function markdownCell(value) {
+    return String(value ?? '').replaceAll('|', '\\|').replace(/\r?\n/g, ' ');
+  }
+
+  function exportMoveLines(records) {
+    const lines = new Map();
+    for (const record of records) {
+      if (!record.color) continue;
+      if (!lines.has(record.lineId)) lines.set(record.lineId, { label: record.lineLabel, records: [] });
+      lines.get(record.lineId).records.push(record);
+    }
+    return [...lines.values()];
+  }
+
+  function exportPairedRows(records) {
+    const rows = [];
+    let current = null;
+    for (const record of records) {
+      if (!current || current[record.color]) {
+        current = { B: null, W: null };
+        rows.push(current);
+      }
+      current[record.color] = record;
+    }
+    return rows;
+  }
+
+  function exportMoveCellHtml(record) {
+    if (!record) return '';
+    const coord = record.move.replace(/^[BW]\s/, '');
+    const name = exportNodeNames.checked && record.name ? `<span class="node-name">${escapeHtml(record.name)}</span>` : '';
+    const comment = record.comment ? `<div class="comment">${escapeHtml(record.comment).replaceAll('\n', '<br>')}</div>` : '';
+    return `<span class="move-coord">${escapeHtml(coord)}</span>${name}${comment}`;
+  }
+
+  function exportMoveTablesHtml(records) {
+    return exportMoveLines(records).map((line) => {
+      const rows = exportPairedRows(line.records);
+      if (!rows.length) return '';
+      return `<h3 class="line-title">${escapeHtml(line.label)}</h3>
+<table class="move-table"><thead><tr><th>#</th><th>Black</th><th>White</th></tr></thead><tbody>
+${rows.map((row, index) => `<tr><td class="num">${index + 1}</td><td>${exportMoveCellHtml(row.B)}</td><td>${exportMoveCellHtml(row.W)}</td></tr>`).join('')}
+</tbody></table>`;
+    }).join('');
+  }
+
+  function exportMoveCellMarkdown(record) {
+    if (!record) return '';
+    const coord = record.move.replace(/^[BW]\s/, '');
+    const name = exportNodeNames.checked && record.name ? ` — *${markdownCell(record.name)}*` : '';
+    const comment = record.comment ? `<br>${markdownCell(record.comment)}` : '';
+    return `${markdownCell(coord)}${name}${comment}`;
+  }
+
+  function exportMoveTablesMarkdown(records) {
+    const parts = [];
+    for (const line of exportMoveLines(records)) {
+      const rows = exportPairedRows(line.records);
+      if (!rows.length) continue;
+      parts.push(`### ${line.label}`, '', '| # | Black | White |', '| ---: | --- | --- |');
+      rows.forEach((row, index) => {
+        parts.push(`| ${index + 1} | ${exportMoveCellMarkdown(row.B)} | ${exportMoveCellMarkdown(row.W)} |`);
+      });
+      parts.push('');
+    }
+    return parts.join('\n');
+  }
+
+  function buildMarkdownExport(data) {
     const root = tree.root;
     const title = [rootProperty('PB'), rootProperty('PW')].filter(Boolean).join(' vs ') || 'MultiGo Neo game';
     const info = exportInfo.checked
@@ -5232,44 +5481,135 @@
         ['Handicap', rootProperty('HA')],
       ].filter(([, value]) => value)
       : [];
-    const image = boardCanvas.toDataURL('image/png');
-    const moves = exportMoves.checked
-      ? route.slice(1).map((node, index) => {
-        const move = exportMoveText(node);
-        const comment = exportComments.checked && node.data.C ? String(node.data.C[0] || '') : '';
-        if (!move && !comment) return '';
-        return `<li><span class="move">${escapeHtml(move || `${index + 1}.`)}</span>${comment ? `<div class="comment">${escapeHtml(comment).replaceAll('\n', '<br>')}</div>` : ''}</li>`;
-      }).filter(Boolean).join('')
-      : '';
-    const currentComment = exportComments.checked && currentNode()?.data.C
-      ? `<p class="comment">${escapeHtml(String(currentNode().data.C[0] || '')).replaceAll('\n', '<br>')}</p>`
-      : '';
+    const files = [];
+    const diagrams = data.figures.map((figure, index) => {
+      let board;
+      try { board = S.getBoard(tree, figure.node.id); } catch { return null; }
+      const name = exportNodeNames.checked && figure.name ? ` — ${figure.name}` : '';
+      const kind = figure.kind === 'branch' ? ' · branch point' : '';
+      const file = `diagrams/diagram-${String(index + 1).padStart(2, '0')}.svg`;
+      files.push({ path: `markdown/${file}`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${buildBoardSvg(board, figure.moveNumbers)}` });
+      return { file, caption: `Diagram ${index + 1} · move ${figure.moveNo}${kind}${name}` };
+    }).filter(Boolean);
+    const lines = [`# ${title}`, ''];
+    if (info.length) {
+      lines.push('## Game information', '', '| Field | Value |', '| --- | --- |');
+      for (const [label, value] of info) lines.push(`| ${markdownCell(label)} | ${markdownCell(value)} |`);
+      lines.push('');
+    }
+    if (diagrams.length) {
+      lines.push('## Diagrams', '');
+      for (const diagram of diagrams) {
+        lines.push(`![${markdownCell(diagram.caption)}](${diagram.file})`, '', `*${diagram.caption}*`, '');
+      }
+    }
+    if (exportMoves.checked && data.records.length) {
+      const tables = exportMoveTablesMarkdown(data.records);
+      if (tables) lines.push('## Moves', '', tables);
+    }
+    lines.push('---', '', '*Exported from MultiGo Neo.*', '');
+    return { markdown: lines.join('\n'), files };
+  }
+
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let i = 0; i < 8; i += 1) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function zipStore(files) {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    const u16 = (value) => [value & 0xFF, (value >>> 8) & 0xFF];
+    const u32 = (value) => [value & 0xFF, (value >>> 8) & 0xFF, (value >>> 16) & 0xFF, (value >>> 24) & 0xFF];
+    for (const file of files) {
+      const name = encoder.encode(file.path);
+      const data = encoder.encode(file.text);
+      const crc = crc32(data);
+      const local = new Uint8Array([
+        ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0),
+      ]);
+      chunks.push(local, name, data);
+      central.push({ name, crc, size: data.length, offset });
+      offset += local.length + name.length + data.length;
+    }
+    const centralStart = offset;
+    for (const entry of central) {
+      const header = new Uint8Array([
+        ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(entry.crc), ...u32(entry.size), ...u32(entry.size), ...u16(entry.name.length),
+        ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(entry.offset),
+      ]);
+      chunks.push(header, entry.name);
+      offset += header.length + entry.name.length;
+    }
+    chunks.push(new Uint8Array([
+      ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(central.length), ...u16(central.length),
+      ...u32(offset - centralStart), ...u32(centralStart), ...u16(0),
+    ]));
+    return new Blob(chunks, { type: 'application/zip' });
+  }
+
+  function buildExportHtml() {
+    const data = collectExportData();
+    const root = tree.root;
+    const title = [rootProperty('PB'), rootProperty('PW')].filter(Boolean).join(' vs ') || 'MultiGo Neo game';
+    const info = exportInfo.checked
+      ? [
+        ['Black', rootProperty('PB')], ['White', rootProperty('PW')],
+        ['Black rank', rootProperty('BR')], ['White rank', rootProperty('WR')],
+        ['Date', rootProperty('DT')], ['Result', rootProperty('RE')],
+        ['Komi', rootProperty('KM')], ['Rules', rootProperty('RU')],
+        ['Handicap', rootProperty('HA')],
+      ].filter(([, value]) => value)
+      : [];
     const infoHtml = info.length
       ? `<table class="info">${info.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(String(value))}</td></tr>`).join('')}</table>`
       : '';
-    const movesHtml = moves ? `<h2>Moves</h2><ol class="moves">${moves}</ol>` : '';
+    const diagrams = data.figures.map((figure, index) => {
+      let board;
+      try { board = S.getBoard(tree, figure.node.id); } catch { return ''; }
+      const name = exportNodeNames.checked && figure.name ? ` — ${figure.name}` : '';
+      const kind = figure.kind === 'branch' ? ' · branch point' : '';
+      return `<figure class="diagram"><div class="diagram-title">Diagram ${index + 1} · move ${figure.moveNo}${kind}${name}</div>${buildBoardSvg(board, figure.moveNumbers)}</figure>`;
+    }).join('');
+    const moves = exportMoves.checked ? exportMoveTablesHtml(data.records) : '';
+    const movesHtml = moves ? `<h2>Moves</h2>${moves}` : '';
+    const diagramsHtml = diagrams ? `<h2>Diagrams</h2><div class="diagrams">${diagrams}</div>` : '';
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
   :root { color-scheme: light; }
-  body { max-width: 900px; margin: 32px auto; padding: 0 24px; color: #222; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { max-width: 980px; margin: 32px auto; padding: 0 24px; color: #222; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   h1 { margin: 0 0 18px; font-size: 28px; }
-  h2 { margin: 26px 0 8px; font-size: 18px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
-  .board { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto 24px; }
+  h2 { margin: 26px 0 12px; font-size: 18px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
   .info { border-collapse: collapse; margin: 0 0 20px; min-width: 320px; }
   .info th { text-align: left; padding: 4px 18px 4px 0; color: #666; font-weight: 600; }
   .info td { padding: 4px 0; }
-  .moves { padding-left: 28px; }
-  .moves li { margin: 8px 0; }
-  .move { font-weight: 650; font-variant-numeric: tabular-nums; }
-  .comment { margin-top: 3px; color: #444; white-space: normal; }
+  .diagrams { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+  .diagram { margin: 0; break-inside: avoid; }
+  .diagram-title { font-size: 12px; color: #555; margin-bottom: 5px; }
+  .board-svg { display: block; width: 100%; height: auto; border: 1px solid #d0b078; }
+  .line-title { margin: 18px 0 6px; font-size: 14px; color: #555; }
+  .move-table { width: 100%; border-collapse: collapse; margin: 0 0 18px; break-inside: avoid; }
+  .move-table th, .move-table td { border: 1px solid #d0d0d0; padding: 6px 9px; vertical-align: top; text-align: left; }
+  .move-table th { background: #f2f2f2; font-size: 13px; }
+  .move-table td.num { width: 3em; text-align: right; color: #666; font-variant-numeric: tabular-nums; }
+  .move-coord { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .node-name { margin-left: 8px; color: #555; font-size: 13px; }
+  .comment { margin-top: 3px; color: #444; }
   .muted { color: #777; }
-  @media print { body { margin: 0; padding: 0; max-width: none; } .board { max-width: 60%; } h2 { break-after: avoid; } }
+  @media print { body { margin: 0; padding: 0; max-width: none; } h2 { break-after: avoid; } .diagrams { grid-template-columns: repeat(2, minmax(0, 1fr)); } .diagram { break-inside: avoid; } }
 </style></head><body>
 <h1>${escapeHtml(title)}</h1>
-${image ? `<img class="board" src="${image}" alt="Go board at move ${route.length - 1}">` : ''}
 ${infoHtml}
-${currentComment}
+${diagramsHtml}
 ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
 <p class="muted">Exported from MultiGo Neo.</p>
 </body></html>`;
@@ -5289,6 +5629,26 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     exportStatus.textContent = 'Preparing export…';
     exportError.hidden = true;
     try {
+      if (format === 'markdown') {
+        const data = collectExportData();
+        const bundle = buildMarkdownExport(data);
+        const files = [
+          { path: `markdown/${exportBaseName()}.md`, text: bundle.markdown },
+          ...bundle.files,
+        ];
+        const blob = zipStore(files);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${exportBaseName()}-markdown.zip`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        exportStatus.textContent = `Markdown bundle exported (${files.length} files).`;
+        log(`Exported ${link.download}.`);
+        return;
+      }
       const html = buildExportHtml();
       if (format === 'html') {
         const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -5881,6 +6241,12 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
 
   function focusComment() {
     setTab('comment');
+    if (!readOnly && settings.showEditComment === false) {
+      settings.showEditComment = true;
+      saveSettings();
+      renderComment();
+      syncMenuState();
+    }
     if (!readOnly) commentInput.focus();
   }
 
@@ -6220,6 +6586,7 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     estimate: () => toggleCountMode('estimate'),
     score: () => toggleCountMode('score'),
     'toggle-bowls': toggleGoBowls,
+    'toggle-show-edit-comment': toggleShowEditComment,
     'toggle-auto-layout': toggleAutoLayout, 'toggle-hor-ver': toggleHorizontalVertical,
     'toggle-bar-overflow': toggleBarOverflow,
     'copy-position-link': copyPositionLink,

@@ -490,6 +490,9 @@ function chooseOperation(index) {
     applyTransform(operation.transform);
     return;
   }
+  // Selecting anything else goes back to the file's board, so a stale preview
+  // cannot be mistaken for what the file holds (or for what Save would write).
+  resetPreview();
   if (!requireFile()) return;
   if (operation.prompt) {
     $("#param-input").focus();
@@ -1045,6 +1048,13 @@ function writeSplit() {
 }
 
 function writeSelf() {
+  if (state.pending.length > 0) {
+    // Saving the file as loaded would quietly throw the preview away, and the
+    // board on screen would then be a lie. Say what to do instead.
+    note("Nothing saved: the board shows a preview. Run saves the transformed " +
+         "file; Escape goes back to the file's board.", "warn");
+    return;
+  }
   download(state.current.name, serialiseForWrite(state.current.game));
   note(`Wrote ${state.current.name}.`, "ok");
 }

@@ -413,6 +413,9 @@
           <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-bowls" aria-checked="true">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Go Bowls</span>
           </button>
+          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-show-edit-comment" aria-checked="true">
+            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Edit Comment</span>
+          </button>
           <div class="menu-separator" role="separator"></div>
           <button type="button" class="menu-item" role="menuitem" data-action="zoom-in">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Zoom In</span>
@@ -850,7 +853,7 @@
                 </select>
               </label>
               <label class="info-field"><span>Date</span><input id="info-date" placeholder="YYYY-MM-DD"></label>
-              <label class="info-field"><span>Time</span><input id="info-time" placeholder="e.g. 3600"></label>
+              <label class="info-field"><span>Time limit (s)</span><input id="info-time" placeholder="seconds, e.g. 3600"></label>
               <label class="info-field"><span>Place</span><input id="info-place" placeholder="Place"></label>
               <label class="info-field"><span>Round</span><input id="info-round" placeholder="Round"></label>
               <label class="info-field full"><span>Event</span><input id="info-event" placeholder="Event"></label>
@@ -1119,7 +1122,7 @@
       <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
     </div>
     <div class="dialog-body">
-      <p class="about-name">MultiGo Neo <span class="muted">1.1.37</span></p>
+      <p class="about-name">MultiGo Neo <span class="muted">1.1.38</span></p>
       <p>A Go record editor and player modelled on the MultiGo workspace: a 13×13 board,
          game information, a move list, and a status bar in a single-window desktop shell.</p>
       <dl class="about-meta">
@@ -1457,15 +1460,22 @@
           <select id="export-format">
             <option value="html">HTML document</option>
             <option value="pdf">PDF (print)</option>
+            <option value="markdown">Markdown bundle (.zip)</option>
           </select>
+        </label>
+        <label class="dialog-field">Diagram every N moves
+          <input id="export-interval" type="number" min="0" max="999" step="1" value="50">
         </label>
       </div>
       <div class="picture-checks">
+        <label class="check"><input id="export-variations" type="checkbox"> Include variations</label>
+        <label class="check"><input id="export-branches" type="checkbox" checked> Diagram at branching nodes</label>
+        <label class="check"><input id="export-node-names" type="checkbox" checked> Include node names</label>
         <label class="check"><input id="export-comments" type="checkbox" checked> Include comments</label>
-        <label class="check"><input id="export-moves" type="checkbox" checked> Include move list</label>
+        <label class="check"><input id="export-moves" type="checkbox"> Include move list</label>
         <label class="check"><input id="export-info" type="checkbox" checked> Include game information</label>
       </div>
-      <p class="dialog-help">Exports the current position and the main line up to the current node. HTML downloads a standalone file; PDF opens the browser print dialog where you can choose “Save as PDF”.</p>
+      <p class="dialog-help">Exports from the root through the game tree. Set diagrams to 0 to draw only the final positions and branching points. HTML downloads one file; PDF opens the print dialog; Markdown downloads a ZIP whose <code>markdown/</code> folder contains the .md file and its SVG diagrams.</p>
       <p class="picture-status" id="export-status" aria-live="polite"></p>
       <p class="dialog-error" id="export-error" role="alert" hidden></p>
     </div>

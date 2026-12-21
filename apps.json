@@ -54,8 +54,8 @@
       "tags": ["games", "study"],
       "badges": ["offline", "desktop"],
       "repo": "https://github.com/lots/my-MultiGoNeo",
-      "version": "1.1.39",
-      "updated": "2026-12-19"
+      "version": "1.1.40",
+      "updated": "2026-12-21"
     },
     {
       "slug": "sgfmill-ff4",
@@ -118,8 +118,8 @@
         "zh": "my-Sabaki"
       },
       "description": {
-        "en": "My study fork of Sabaki, the SGF editor: scoring that follows the record's rules, a real portable mode, and the board I already know. Desktop only — download the Windows build, unpack it, connect your own engines. Unstable; upstream Sabaki is the safer choice.",
-        "zh": "Sabaki 的个人学习分支：按棋谱规则判断胜负、真正的便携模式，还有我最熟悉的棋盘。只有桌面版——下载 Windows 包，解压即用，再连上自己的引擎。分支不稳定，求稳请用上游 Sabaki。"
+        "en": "My study fork of Sabaki, the SGF editor: scoring that follows the record's rules, a real portable mode, and the board I already know. Desktop only — download the Windows build, unpack it, connect your own engines, and let two engines play each other in AI vs. AI mode. Unstable; upstream Sabaki is the safer choice.",
+        "zh": "Sabaki 的个人学习分支：按棋谱规则判断胜负、真正的便携模式，还有我最熟悉的棋盘。只有桌面版——下载 Windows 包，解压即用，再连上自己的引擎，还能让两个 AI 互相对弈。分支不稳定，求稳请用上游 Sabaki。"
       },
       "cta": {
         "en": "Download for Windows",
@@ -137,8 +137,8 @@
       "tags": ["games", "study"],
       "badges": ["desktop", "windows", "offline"],
       "repo": "https://github.com/lots/my-Sabaki",
-      "version": "0.60.2",
-      "updated": "2026-10-26"
+      "version": "0.61.0",
+      "updated": "2026-12-21"
     }
   ]
 }

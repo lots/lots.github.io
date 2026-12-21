@@ -491,9 +491,6 @@
               </button>
             </div>
           </div>
-          <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-auto-layout" aria-checked="true">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Responsive Layout</span>
-          </button>
           <button type="button" class="menu-item" role="menuitemcheckbox" data-action="toggle-hor-ver" aria-checked="false">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Hor./Ver.</span>
           </button>
@@ -501,6 +498,9 @@
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Scroll Menu and Tool Bars</span>
           </button>
           <div class="menu-separator" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="minimum-layout">
+            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Minimum Layout</span>
+          </button>
           <button type="button" class="menu-item" role="menuitem" data-action="reset-layout">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reset Panel Layout</span>
           </button>
@@ -1152,7 +1152,7 @@
       <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
     </div>
     <div class="dialog-body">
-      <p class="about-name">MultiGo Neo <span class="muted">1.1.39</span></p>
+      <p class="about-name">MultiGo Neo <span class="muted">1.1.40</span></p>
       <p>A Go record editor and player modelled on the MultiGo workspace: a 13×13 board,
          game information, a move list, and a status bar in a single-window desktop shell.</p>
       <dl class="about-meta">
@@ -1324,6 +1324,9 @@
 
         <section class="setup-panel" data-setup-panel="other" hidden>
           <h3>Other</h3>
+          <div class="setup-row"><label for="setup-auto-layout">Layout</label>
+            <label class="check"><input id="setup-auto-layout" type="checkbox"> Responsive Layout</label>
+          </div>
           <div class="setup-row"><label for="setup-result-title">Title</label>
             <label class="check"><input id="setup-result-title" type="checkbox"> Show game result in title</label>
           </div>

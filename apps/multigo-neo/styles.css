@@ -3080,3 +3080,103 @@ kbd {
   color: #6a6a6a;
   font-size: 0.92em;
 }
+
+/* Floating read-only preview for a variation row. */
+.branch-preview {
+  position: fixed;
+  z-index: 1000;
+  width: 248px;
+  padding: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 6px;
+  background: var(--panel-head);
+  color: var(--ink);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+.branch-preview[hidden] {
+  display: none;
+}
+
+.branch-preview-title {
+  min-height: 18px;
+  margin: 0 2px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.branch-preview-board .board-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 2px;
+}
+
+/* Preferences → Keyboard Shortcuts */
+.shortcut-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.shortcut-tools input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #b8b8b8;
+  border-radius: 3px;
+  font: inherit;
+}
+
+.shortcut-list {
+  max-height: min(42vh, 360px);
+  overflow: auto;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.shortcut-row {
+  display: grid;
+  grid-template-columns: 88px minmax(140px, 1fr) 150px 54px;
+  gap: 8px;
+  align-items: center;
+  min-height: 35px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #e7e7e7;
+}
+
+.shortcut-row:last-child { border-bottom: 0; }
+.shortcut-group { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+.shortcut-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcut-key,
+.shortcut-reset { font: inherit; }
+.shortcut-key {
+  min-height: 27px;
+  padding: 3px 8px;
+  border: 1px solid #b8b8b8;
+  border-radius: 3px;
+  background: #f5f5f5;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: left;
+}
+.shortcut-key:hover { background: #ececec; }
+.shortcut-key.is-recording {
+  border-color: var(--accent);
+  background: #eef4ff;
+  color: var(--accent);
+}
+.shortcut-reset { padding: 3px 4px; }
+.shortcut-reset:disabled { opacity: 0.35; }
+.shortcut-empty { padding: 18px; color: var(--muted); text-align: center; }

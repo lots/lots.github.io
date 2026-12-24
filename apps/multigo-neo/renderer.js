@@ -55,6 +55,68 @@
   const colorCss = { black: '#111', white: '#f5f5f5', red: '#d92b2b', yellow: '#e6b800', blue: '#2f6fed', green: '#1a7f37' };
   // Board themes live in src/themes/*.css; the canvas reads these custom properties.
   const THEMES = ['basic', 'classic', 'flat', 'dark', 'paper'];
+
+  // Rebindable menu commands. The values use "Ctrl" as the portable primary
+  // modifier (Command on macOS, Ctrl on Windows/Linux), matching the displayed
+  // labels and the historical shortcut behaviour.
+  const SHORTCUT_DEFS = [
+    { id: 'new-game', group: 'File', label: 'New Game', default: 'Ctrl+N' },
+    { id: 'new-window', group: 'File', label: 'New Window', default: 'Ctrl+Shift+N' },
+    { id: 'open-sgf', group: 'File', label: 'Open SGF…', default: 'Ctrl+O' },
+    { id: 'save-sgf', group: 'File', label: 'Save SGF', default: 'Ctrl+S', allowWhileTyping: true },
+    { id: 'save-sgf-as', group: 'File', label: 'Save SGF As…', default: 'Ctrl+Shift+S', allowWhileTyping: true },
+    { id: 'save-board-picture', group: 'File', label: 'Save Board as Picture', default: 'Ctrl+Q' },
+    { id: 'quit', group: 'File', label: 'Quit', default: 'Ctrl+Shift+Q' },
+    { id: 'undo', group: 'Edit', label: 'Undo', default: 'Ctrl+Z' },
+    { id: 'redo', group: 'Edit', label: 'Redo', default: 'Ctrl+Shift+Z' },
+    { id: 'toggle-edit', group: 'Edit', label: 'Edit Mode', default: 'Ctrl+E' },
+    { id: 'cut-variation', group: 'Edit', label: 'Cut Current Node', default: 'Ctrl+Alt+X' },
+    { id: 'copy-variation', group: 'Edit', label: 'Copy Current Variation', default: 'Ctrl+Alt+C' },
+    { id: 'paste-variation', group: 'Edit', label: 'Paste Variation as Child', default: 'Ctrl+Alt+V' },
+    { id: 'duplicate-node', group: 'Edit', label: 'Duplicate Current Node', default: 'Ctrl+Alt+D' },
+    { id: 'insert-node', group: 'Edit', label: 'Insert Empty Node', default: 'Ctrl+Alt+N' },
+    { id: 'flatten-variation', group: 'Edit', label: 'Flatten Current Variation', default: 'Ctrl+Alt+F' },
+    { id: 'copy-sgf', group: 'Edit', label: 'Copy SGF', default: 'Ctrl+Shift+C' },
+    { id: 'paste-sgf', group: 'Edit', label: 'Paste SGF', default: 'Ctrl+Shift+V' },
+    { id: 'delete-node', group: 'Edit', label: 'Delete Move', default: 'Ctrl+Delete' },
+    { id: 'estimate', group: 'Advanced', label: 'Estimate', default: 'Ctrl+Shift+E' },
+    { id: 'score', group: 'Advanced', label: 'Score', default: 'Ctrl+Shift+R' },
+    { id: 'toggle-mini-goban', group: 'View', label: 'Show Mini Goban', default: 'Ctrl+Shift+M' },
+  ];
+  const SHORTCUT_DEFAULTS = Object.freeze(Object.fromEntries(SHORTCUT_DEFS.map((entry) => [entry.id, entry.default])));
+  const SHORTCUT_RESERVED = new Set([
+    'Ctrl+W', 'Ctrl+T', 'Ctrl+L', 'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Alt+F4', 'F5', 'F11', 'F12',
+    'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+A',
+    'Ctrl+Shift+P', 'Ctrl+Shift+D', 'Ctrl+Y',
+    'Ctrl+1', 'Ctrl+2', 'Ctrl+3', 'Ctrl+4', 'Ctrl+5', 'Ctrl+6', 'Ctrl+7', 'Ctrl+8', 'Ctrl+9',
+    'Ctrl+Shift+ArrowUp', 'Ctrl+Shift+ArrowDown', 'Ctrl+Shift+ArrowLeft', 'Ctrl+Shift+ArrowRight',
+  ]);
+  function formatShortcut(accel) {
+    return isMac ? String(accel).replace(/Ctrl/g, '⌘').replace(/Shift/g, '⇧').replace(/Alt/g, '⌥').replace(/\+/g, '') : String(accel);
+  }
+  function shortcutForAction(id) {
+    const overrides = settings?.shortcuts;
+    if (overrides && Object.prototype.hasOwnProperty.call(overrides, id)) return overrides[id] || '';
+    return SHORTCUT_DEFAULTS[id] || '';
+  }
+  function acceleratorFromEvent(event) {
+    const key = event.key;
+    if (!key || ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(key)) return '';
+    const parts = [];
+    if (event.ctrlKey || event.metaKey) parts.push('Ctrl');
+    if (event.altKey) parts.push('Alt');
+    if (event.shiftKey) parts.push('Shift');
+    const normalizedKey = key.length === 1 ? key.toUpperCase() : key;
+    parts.push(normalizedKey);
+    return parts.join('+');
+  }
+  function actionForAccelerator(accel) {
+    if (!accel) return null;
+    for (const entry of SHORTCUT_DEFS) {
+      if (shortcutForAction(entry.id) === accel) return entry.id;
+    }
+    return null;
+  }
   const DEFAULT_PALETTE = Object.freeze({
     surface: '#d7a760',
     edge: 'rgba(91,56,17,.45)',
@@ -141,6 +203,9 @@
   const variationsHead = $('#variations-head');
   const variationsBody = $('#variations-body');
   const variationsList = $('#variations-list');
+  const branchPreview = $('#branch-preview');
+  const branchPreviewTitle = $('#branch-preview-title');
+  const branchPreviewBoard = $('#branch-preview-board');
   const gameTree = $('#game-tree');
   const infoFields = {
     black: $('#info-black'), blackRank: $('#info-black-rank'), blackTeam: $('#info-black-team'),
@@ -302,6 +367,10 @@
   const setupRightClickUndo = $('#setup-right-click-undo');
   const setupOpenReadOnly = $('#setup-open-readonly');
   const setupMaxSgf = $('#setup-max-sgf');
+  const setupShortcutList = $('#shortcut-list');
+  const setupShortcutSearch = $('#shortcut-search');
+  const setupShortcutResetAll = $('#shortcut-reset-all');
+  const setupShortcutError = $('#shortcut-error');
   const setupTabs = $$('.setup-tab');
   const setupPanels = $$('.setup-panel');
   const pictureDialog = $('#picture-dialog');
@@ -365,6 +434,7 @@
     showTree: true,
     showInfo: true,
     showEditComment: true,
+    showMiniGoban: true,
     showNodeName: true,
     showVariations: true,
     showMessage: true,
@@ -422,6 +492,7 @@
     showBowls: true,
     showToolbar: true,
     toolbars: { main: {}, edit: {}, option: {}, traverse: {}, play: {}, view: {} },
+    shortcuts: {},
   };
   let settings = (() => {
     try {
@@ -446,6 +517,7 @@
         showTree: parsed.showTree !== false,
         showInfo: parsed.showInfo !== false,
     showEditComment: parsed.showEditComment !== false,
+    showMiniGoban: parsed.showMiniGoban !== false,
         showNodeName: parsed.showNodeName !== false,
         showVariations: parsed.showVariations !== false,
         showMessage: parsed.showMessage !== false,
@@ -531,6 +603,11 @@
           const stored = parsed.toolbars && parsed.toolbars[group];
           return [group, stored && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {}];
         })),
+        shortcuts: parsed.shortcuts && typeof parsed.shortcuts === 'object' && !Array.isArray(parsed.shortcuts)
+          ? Object.fromEntries(Object.entries(parsed.shortcuts).filter(([id, value]) => (
+            Object.prototype.hasOwnProperty.call(SHORTCUT_DEFAULTS, id) && typeof value === 'string'
+          )))
+          : {},
       };
     } catch {
       return { ...DEFAULT_SETTINGS };
@@ -879,11 +956,12 @@
     'Reset Defaults': '重置默认', OK: '确定',
     'Remember Last Board Size': '记住上次棋盘尺寸',
     'Autoplay Delay': '自动播放间隔',
-    'Reset All Settings': '重置所有设置', 'Keyboard Shortcuts': '快捷键', 'About MultiGo Neo': '关于 MultiGo Neo',
+    'Reset All Settings': '重置所有设置', 'Keyboard Shortcuts': '快捷键', 'Shortcuts': '快捷键', 'Reset All Shortcuts': '重置所有快捷键', 'About MultiGo Neo': '关于 MultiGo Neo',
     Sidebar: '侧栏', 'Node Name': '节点名称', Messages: '消息',
     README: 'README', Features: '功能', Tutorial: '教程',
     'README (PDF)': 'README (PDF)', 'Features (PDF)': '功能 (PDF)', 'Tutorial (PDF)': '教程 (PDF)',
-    'Show Go Bowls': '显示棋钵', 'Show Edit Comment': '显示注释编辑框', 'Minimum Layout': '最小布局', Rules: '规则',
+    'Get PDF Manuals…': '获取 PDF 手册…',
+    'Show Go Bowls': '显示棋钵', 'Show Edit Comment': '显示注释编辑框', 'Show Mini Goban': '显示小棋盘预览', 'Minimum Layout': '最小布局', Rules: '规则',
     Estimate: '形势判断', Score: '计算胜负', 'Score Result': '计算胜负',
     'Toggle group status.': '点击切换棋块状态。',
     'Please select dead stones.': '请选择死子。',
@@ -1010,6 +1088,9 @@
   let browserSaveHandle = null;
   let infoFocusSnapshot = null;
 let minimumLayoutEnteredFullScreen = false;
+let branchPreviewAnchor = null;
+let shortcutDraft = { ...SHORTCUT_DEFAULTS };
+let shortcutCaptureAction = null;
   let dirty = false;
   let allowDirtyUnload = false;
   let quitInProgress = false;
@@ -2023,6 +2104,14 @@ let minimumLayoutEnteredFullScreen = false;
     log(settings.showEditComment
       ? 'Comment edit field shown.'
       : 'Comment edit field hidden; the rendered comment remains visible.');
+  }
+
+  function toggleMiniGoban() {
+    settings.showMiniGoban = settings.showMiniGoban === false;
+    saveSettings();
+    if (!settings.showMiniGoban) hideBranchPreview();
+    syncMenuState();
+    log(settings.showMiniGoban ? 'Mini goban preview shown.' : 'Mini goban preview hidden.');
   }
 
   function writeCountResult() {
@@ -3636,6 +3725,7 @@ let minimumLayoutEnteredFullScreen = false;
   function renderTree() {
     gameTree.replaceChildren();
     if (!tree) return;
+    hideBranchPreview();
     ensureCollapseState();
     const dims = gameSize();
     let visibleLayout = visibleTreeLayout();
@@ -3736,6 +3826,13 @@ let minimumLayoutEnteredFullScreen = false;
       button.title = `${nodeLabel(node, dims)}${nodeName ? ` — ${nodeName}` : ''}${node.data.C?.[0] ? ` — ${node.data.C[0]}` : ''}${collapsed ? ' — collapsed' : ''}`;
       button.setAttribute('role', 'treeitem');
       button.setAttribute('aria-label', `Node ${S.getMoveNumber(tree, node.id)}: ${nodeLabel(node, dims)}${nodeName ? `, ${nodeName}` : ''}${collapsed ? ', collapsed' : ''}`);
+      button.addEventListener('mouseenter', () => showTreePreview(button, node));
+      button.addEventListener('mouseleave', hideBranchPreview);
+      button.addEventListener('focus', () => showTreePreview(button, node));
+      button.addEventListener('blur', hideBranchPreview);
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') hideBranchPreview();
+      });
       canvas.append(button);
       if (nodeName) {
         const name = document.createElement('span');
@@ -3782,8 +3879,94 @@ let minimumLayoutEnteredFullScreen = false;
     variationsHead.querySelector('.tree-section-chevron').textContent = variationsOpen ? '▾' : '▸';
   }
 
+  function positionBranchPreview() {
+    if (branchPreviewAnchor && !branchPreviewAnchor.isConnected) { hideBranchPreview(); return; }
+    if (!branchPreviewAnchor || branchPreview.hidden) return;
+    const anchor = branchPreviewAnchor.getBoundingClientRect();
+    const card = branchPreview.getBoundingClientRect();
+    const gap = 10;
+    let left = anchor.right + gap;
+    if (left + card.width > window.innerWidth - 8) left = anchor.left - card.width - gap;
+    left = clamp(left, 8, Math.max(8, window.innerWidth - card.width - 8));
+    let top = anchor.top;
+    if (top + card.height > window.innerHeight - 8) top = window.innerHeight - card.height - 8;
+    top = clamp(top, 8, Math.max(8, window.innerHeight - card.height - 8));
+    branchPreview.style.left = `${Math.round(left)}px`;
+    branchPreview.style.top = `${Math.round(top)}px`;
+  }
+
+  function hideBranchPreview() {
+    if (branchPreviewAnchor) {
+      branchPreviewAnchor.removeAttribute('aria-describedby');
+      if (branchPreviewAnchor.dataset.previewTitle !== undefined) {
+        branchPreviewAnchor.title = branchPreviewAnchor.dataset.previewTitle;
+        delete branchPreviewAnchor.dataset.previewTitle;
+      }
+    }
+    branchPreviewAnchor = null;
+    branchPreview.hidden = true;
+    branchPreviewTitle.textContent = '';
+    branchPreviewBoard.replaceChildren();
+    branchPreview.style.left = '';
+    branchPreview.style.top = '';
+  }
+
+  function suppressAnchorTooltip(anchor) {
+    // A native title tooltip follows the cursor and would sit on top of the
+    // mini goban. The preview caption already carries the node information, so
+    // temporarily suspend the anchor's title while its preview is visible.
+    if (!anchor || anchor.dataset.previewTitle !== undefined) return;
+    if (anchor.hasAttribute('title')) {
+      anchor.dataset.previewTitle = anchor.getAttribute('title') || '';
+      anchor.removeAttribute('title');
+    }
+  }
+
+  function showNodePreview(anchor, node, title) {
+    if (settings.showMiniGoban === false || !tree || !node) { hideBranchPreview(); return; }
+    let board;
+    try { board = S.getBoard(tree, node.id); } catch { hideBranchPreview(); return; }
+    const move = node.data.B || node.data.W;
+    let lastMove = null;
+    if (move && move[0] !== '') {
+      const [x, y] = S.sgf.parseVertex(move[0]);
+      if (x >= 0 && y >= 0) lastMove = { x, y };
+    }
+    branchPreviewTitle.textContent = title;
+    branchPreviewBoard.innerHTML = buildBoardSvg(board, [], { lastMove });
+    suppressAnchorTooltip(anchor);
+    branchPreviewAnchor = anchor;
+    anchor.setAttribute('aria-describedby', 'branch-preview');
+    branchPreview.hidden = false;
+    positionBranchPreview();
+  }
+
+  function showBranchPreview(row, child, index) {
+    if (!tree || !child) { hideBranchPreview(); return; }
+    const dims = gameSize();
+    const move = child.data.B || child.data.W;
+    const label = move
+      ? `${child.data.B ? 'Black' : 'White'} ${nodeLabel(child, dims)}`
+      : 'Setup';
+    const name = String(child.data.N?.[0] || '').trim();
+    showNodePreview(row, child, `Branch ${index + 1} · ${label}${name ? ` — ${name}` : ''}`);
+  }
+
+  function showTreePreview(button, node) {
+    if (!tree || !node || node.id === nodeId) { hideBranchPreview(); return; }
+    const dims = gameSize();
+    const move = node.data.B || node.data.W;
+    const label = node.parentId == null
+      ? 'Start'
+      : move ? `${node.data.B ? 'Black' : 'White'} ${nodeLabel(node, dims)}` : 'Setup';
+    const name = String(node.data.N?.[0] || '').trim();
+    const moveNumber = S.getMoveNumber(tree, node.id);
+    showNodePreview(button, node, `Move ${moveNumber} · ${label}${name ? ` — ${name}` : ''}`);
+  }
+
   function renderBranchSections() {
     if (!tree) return;
+    hideBranchPreview();
     const node = currentNode();
     branchNodeName.value = node?.data.N?.[0] || '';
     branchNodeName.disabled = readOnly;
@@ -3817,10 +4000,23 @@ let minimumLayoutEnteredFullScreen = false;
       const name = document.createElement('span');
       name.textContent = child.data.N?.[0]?.trim() || `Branch ${index + 1}`;
       row.append(number, move, name);
+      row.addEventListener('mouseenter', () => showBranchPreview(row, child, index));
+      row.addEventListener('mouseleave', hideBranchPreview);
+      row.addEventListener('focus', () => showBranchPreview(row, child, index));
+      row.addEventListener('blur', hideBranchPreview);
+      row.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') hideBranchPreview();
+      });
       row.addEventListener('click', () => selectNode(child.id));
       variationsList.append(row);
     });
   }
+
+  window.addEventListener('resize', positionBranchPreview);
+  window.addEventListener('scroll', positionBranchPreview, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !branchPreview.hidden) hideBranchPreview();
+  });
 
   function commitBranchNodeName() {
     if (!tree || readOnly) return;
@@ -4267,6 +4463,7 @@ let minimumLayoutEnteredFullScreen = false;
     setMenuItemChecked('toggle-bowls', !portraitLayout && settings.showBowls !== false);
     setMenuItemDisabled('toggle-bowls', portraitLayout);
     setMenuItemChecked('toggle-show-edit-comment', settings.showEditComment !== false);
+    setMenuItemChecked('toggle-mini-goban', settings.showMiniGoban !== false);
     setMenuItemChecked('toggle-auto-layout', settings.autoLayout !== false);
     setMenuItemChecked('toggle-bar-overflow', narrowBars() || settings.barOverflow === 'scroll');
     setMenuItemChecked('toggle-toolbar', settings.showToolbar !== false);
@@ -5238,7 +5435,7 @@ let minimumLayoutEnteredFullScreen = false;
     return escapeHtml(String(value));
   }
 
-  function buildBoardSvg(board, moveNumbers = []) {
+  function buildBoardSvg(board, moveNumbers = [], options = {}) {
     const cols = board.width;
     const rows = board.height;
     const margin = 26;
@@ -5306,6 +5503,13 @@ let minimumLayoutEnteredFullScreen = false;
       if (!sign) continue;
       const p = pos(move.x, move.y);
       parts.push(`<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="${(cell * 0.4).toFixed(1)}" font-weight="700" fill="${sign > 0 ? '#fff' : '#111'}">${svgEscape(move.label)}</text>`);
+    }
+    if (options.lastMove) {
+      const { x, y } = options.lastMove;
+      if (x >= 0 && y >= 0 && x < cols && y < rows) {
+        const p = pos(x, y);
+        parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${(cell * 0.48).toFixed(1)}" fill="none" stroke="#e53935" stroke-width="2.4"/>`);
+      }
     }
     for (let y = 0; y < rows; y += 1) {
       for (let x = 0; x < cols; x += 1) {
@@ -6592,6 +6796,7 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     score: () => toggleCountMode('score'),
     'toggle-bowls': toggleGoBowls,
     'toggle-show-edit-comment': toggleShowEditComment,
+    'toggle-mini-goban': toggleMiniGoban,
     'toggle-auto-layout': toggleAutoLayout, 'toggle-hor-ver': toggleHorizontalVertical,
     'toggle-bar-overflow': toggleBarOverflow,
     'copy-position-link': copyPositionLink,
@@ -6634,6 +6839,7 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     'doc-features': () => openDocumentation('Features.pdf'),
     'doc-tutorial': () => openDocumentation('Tutorial.pdf'),
     'doc-reference': () => openDocumentation('Reference.pdf'),
+    'doc-download': openPdfManualsDownload,
   };
 
   // Game info / preferences / help --------------------------------------
@@ -7286,7 +7492,140 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     setupBrightnessValue.textContent = `${setupBrightness.value}%`;
   }
 
+  function getEffectiveShortcuts() {
+    return Object.fromEntries(SHORTCUT_DEFS.map((entry) => [entry.id, shortcutForAction(entry.id)]));
+  }
+
+  function shortcutOverridesFromDraft() {
+    const overrides = {};
+    for (const entry of SHORTCUT_DEFS) {
+      const value = shortcutDraft[entry.id] ?? entry.default;
+      if (value !== entry.default) overrides[entry.id] = value;
+    }
+    return overrides;
+  }
+
+  function showShortcutError(message) {
+    if (!setupShortcutError) return;
+    setupShortcutError.textContent = message || '';
+    setupShortcutError.hidden = !message;
+  }
+
+  function shortcutValidationError(actionId, accel) {
+    if (!accel) return '';
+    const key = accel.split('+').pop();
+    if (!/^([A-Z]|[0-9]|Delete|Insert|Home|End|PageUp|PageDown)$/.test(key)) {
+      return 'Use a letter, number, Delete, Insert, Home, End, PageUp or PageDown as the shortcut key.';
+    }
+    const hasCtrl = accel.split('+').includes('Ctrl');
+    const hasAlt = accel.split('+').includes('Alt');
+    if (!hasCtrl && !hasAlt) return 'A shortcut must include Ctrl or Alt.';
+    if (hasAlt && !hasCtrl && /^[A-Z]$/.test(key)) return 'Alt + letter is reserved for opening menus.';
+    if (SHORTCUT_RESERVED.has(accel)) return `${formatShortcut(accel)} is reserved by the application or browser.`;
+    const other = SHORTCUT_DEFS.find((entry) => entry.id !== actionId
+      && ((shortcutDraft[entry.id] ?? entry.default) === accel));
+    if (other) return `${formatShortcut(accel)} is already assigned to “${other.label}”.`;
+    return '';
+  }
+
+  function renderShortcutList() {
+    if (!setupShortcutList) return;
+    const query = String(setupShortcutSearch?.value || '').trim().toLowerCase();
+    const visible = SHORTCUT_DEFS.filter((entry) => {
+      if (!query) return true;
+      const binding = shortcutDraft[entry.id] ?? entry.default;
+      return `${entry.group} ${entry.label} ${binding} ${formatShortcut(binding)}`.toLowerCase().includes(query);
+    });
+    setupShortcutList.replaceChildren();
+    if (!visible.length) {
+      const empty = document.createElement('div');
+      empty.className = 'shortcut-empty';
+      empty.textContent = 'No commands match the search.';
+      setupShortcutList.append(empty);
+      return;
+    }
+    for (const entry of visible) {
+      const value = shortcutDraft[entry.id] ?? entry.default;
+      const row = document.createElement('div');
+      row.className = 'shortcut-row';
+      row.setAttribute('role', 'listitem');
+      const group = document.createElement('span');
+      group.className = 'shortcut-group';
+      group.textContent = entry.group;
+      const label = document.createElement('span');
+      label.className = 'shortcut-label';
+      label.textContent = entry.label;
+      const keyButton = document.createElement('button');
+      keyButton.type = 'button';
+      keyButton.className = `shortcut-key${shortcutCaptureAction === entry.id ? ' is-recording' : ''}`;
+      keyButton.dataset.shortcutAction = entry.id;
+      keyButton.textContent = shortcutCaptureAction === entry.id ? 'Press keys…' : (value ? formatShortcut(value) : 'Unassigned');
+      keyButton.setAttribute('aria-label', `Change shortcut for ${entry.label}. Current: ${value ? formatShortcut(value) : 'unassigned'}`);
+      keyButton.addEventListener('click', () => {
+        shortcutCaptureAction = entry.id;
+        showShortcutError('');
+        renderShortcutList();
+        setupShortcutList.querySelector(`[data-shortcut-action="${entry.id}"]`)?.focus();
+      });
+      const resetButton = document.createElement('button');
+      resetButton.type = 'button';
+      resetButton.className = 'shortcut-reset';
+      resetButton.textContent = 'Reset';
+      resetButton.title = `Reset ${entry.label} to ${formatShortcut(entry.default)}`;
+      resetButton.disabled = value === entry.default;
+      resetButton.addEventListener('click', () => {
+        const error = shortcutValidationError(entry.id, entry.default);
+        if (error) { showShortcutError(error); return; }
+        shortcutDraft[entry.id] = entry.default;
+        shortcutCaptureAction = null;
+        showShortcutError('');
+        renderShortcutList();
+      });
+      row.append(group, label, keyButton, resetButton);
+      setupShortcutList.append(row);
+    }
+  }
+
+  function handleShortcutCaptureKey(event) {
+    if (!shortcutCaptureAction) return;
+    if (event.key === 'Tab') {
+      shortcutCaptureAction = null;
+      renderShortcutList();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat) return;
+    const actionId = shortcutCaptureAction;
+    if (event.key === 'Escape') {
+      shortcutCaptureAction = null;
+      showShortcutError('');
+      renderShortcutList();
+      return;
+    }
+    if (event.key === 'Backspace' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      shortcutDraft[actionId] = '';
+      shortcutCaptureAction = null;
+      showShortcutError('');
+      renderShortcutList();
+      return;
+    }
+    const accel = acceleratorFromEvent(event);
+    if (!accel) return;
+    const error = shortcutValidationError(actionId, accel);
+    if (error) { showShortcutError(error); return; }
+    shortcutDraft[actionId] = accel;
+    shortcutCaptureAction = null;
+    showShortcutError('');
+    renderShortcutList();
+  }
+
   function openSetup() {
+    shortcutDraft = getEffectiveShortcuts();
+    shortcutCaptureAction = null;
+    setupShortcutSearch.value = '';
+    showShortcutError('');
+    renderShortcutList();
     setupTheme.value = settings.theme;
     setupBrightness.value = String(Math.round(settings.boardBrightness * 100));
     syncSetupBrightness();
@@ -7319,6 +7658,15 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
   }
 
   function applySetup() {
+    for (const entry of SHORTCUT_DEFS) {
+      const value = shortcutDraft[entry.id] ?? entry.default;
+      const error = shortcutValidationError(entry.id, value);
+      if (error) {
+        setSetupTab('shortcuts');
+        showShortcutError(error);
+        return;
+      }
+    }
     const theme = setupTheme.value;
     const brightness = clamp(Number(setupBrightness.value) / 100 || 1, 0.5, 1.5);
     const limitValue = setupNumbers.value;
@@ -7352,6 +7700,7 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
       rightClickUndo: setupRightClickUndo.checked,
       openReadOnly: setupOpenReadOnly.checked,
       maxSgfMb: clamp(Math.round(Number(setupMaxSgf.value) || DEFAULT_SETTINGS.maxSgfMb), 1, 500),
+      shortcuts: shortcutOverridesFromDraft(),
     });
     settings.defaultSize = defaultSize;
     if (defaultSize !== previousDefaultSize) {
@@ -7365,6 +7714,7 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     updateResponsiveLayout();
     renderAll();
     syncMenuSelects();
+    updateAcceleratorLabels();
     updateTitle();
     scheduleBoardDraw();
     log('Set Up options applied.');
@@ -7397,12 +7747,28 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     setupRightClickUndo.checked = DEFAULT_SETTINGS.rightClickUndo;
     setupOpenReadOnly.checked = DEFAULT_SETTINGS.openReadOnly;
     setupMaxSgf.value = String(DEFAULT_SETTINGS.maxSgfMb);
+    shortcutDraft = { ...SHORTCUT_DEFAULTS };
+    shortcutCaptureAction = null;
+    showShortcutError('');
+    renderShortcutList();
   }
 
   for (const button of setupTabs) button.addEventListener('click', () => setSetupTab(button.dataset.setupTab));
   setupBrightness.addEventListener('input', syncSetupBrightness);
   $('#setup-ok').addEventListener('click', applySetup);
   $('#setup-reset').addEventListener('click', resetSetupDefaults);
+  setupShortcutSearch.addEventListener('input', renderShortcutList);
+  setupShortcutResetAll.addEventListener('click', () => {
+    shortcutDraft = { ...SHORTCUT_DEFAULTS };
+    shortcutCaptureAction = null;
+    showShortcutError('');
+    renderShortcutList();
+  });
+  document.addEventListener('keydown', handleShortcutCaptureKey, true);
+  setupDialog.addEventListener('close', () => {
+    shortcutCaptureAction = null;
+    showShortcutError('');
+  });
 
   function runtimeSummary() {
     if (isElectron) return `Electron ${desktop.versions?.electron ?? '?'} · Chromium ${desktop.versions?.chrome ?? '?'} · ${desktop.platform}`;
@@ -7419,6 +7785,15 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
   }
 
   function showShortcuts() { if (!shortcutsDialog.open) shortcutsDialog.showModal(); }
+
+  const PDF_MANUALS_URL = 'https://github.com/lots/my-MultiGoNeo/releases';
+
+  // The PDF manuals are a separate optional download (MultiGo-Neo-<version>-docs.zip).
+  // Electron routes http(s) window.open calls through shell.openExternal (see
+  // setWindowOpenHandler in electron/main.js); the browser build opens a new tab.
+  function openPdfManualsDownload() {
+    window.open(PDF_MANUALS_URL, '_blank', 'noopener');
+  }
 
   async function openDocumentation(name) {
     try {
@@ -7732,9 +8107,21 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
   }
 
   function updateAcceleratorLabels() {
+    const defaultActionByAccel = new Map(SHORTCUT_DEFS.map((entry) => [entry.default, entry.id]));
     for (const kbd of $$('kbd[data-accel]')) {
-      const value = kbd.dataset.accel;
-      kbd.textContent = isMac ? value.replace(/Ctrl/g, '⌘').replace(/Shift/g, '⇧').replace(/Alt/g, '⌥').replace(/\+/g, '') : value;
+      const menuAction = kbd.closest('.menu-item[data-action]')?.dataset.action;
+      const inMenu = Boolean(kbd.closest('.menu-item'));
+      const action = menuAction && Object.prototype.hasOwnProperty.call(SHORTCUT_DEFAULTS, menuAction)
+        ? menuAction
+        : (!inMenu ? defaultActionByAccel.get(kbd.dataset.accel) : null);
+      if (!action) {
+        kbd.hidden = false;
+        kbd.textContent = formatShortcut(kbd.dataset.accel);
+        continue;
+      }
+      const value = shortcutForAction(action);
+      kbd.hidden = !value && inMenu;
+      kbd.textContent = value ? formatShortcut(value) : '—';
     }
   }
 
@@ -7747,13 +8134,16 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
     if (typing) {
       const typingModifier = isMac ? event.metaKey : event.ctrlKey;
       // Saving must work while an input still has focus. saveSgf() commits the
-      // pending comment before serialising the tree.
-      if (typingModifier && !event.altKey && (event.key === 's' || event.key === 'S')) {
+      // pending comment before serialising the tree. Other rebindable actions
+      // wait until typing ends.
+      const typingAction = actionForAccelerator(acceleratorFromEvent(event));
+      const typingEntry = SHORTCUT_DEFS.find((entry) => entry.id === typingAction);
+      if (typingEntry?.allowWhileTyping && (event.ctrlKey || event.metaKey) && !event.altKey) {
         event.preventDefault();
         if (event.target !== commentInput && typeof event.target.blur === 'function') {
           event.target.blur();
         }
-        runAction(() => saveSgf(event.shiftKey));
+        runAction(menuActions[typingAction]);
         return;
       }
       const commentFocused = document.activeElement === commentInput || event.target === commentInput;
@@ -7798,33 +8188,21 @@ ${movesHtml || '<p class="muted">No moves on this branch.</p>'}
         return;
       }
     }
-    if (modifier && event.altKey) {
-      const key = event.key.toLowerCase();
-      if (key === 'c') { event.preventDefault(); runAction(copyVariation); }
-      else if (key === 'x') { event.preventDefault(); runAction(cutVariation); }
-      else if (key === 'v') { event.preventDefault(); runAction(pasteVariation); }
-      else if (key === 'd') { event.preventDefault(); runAction(duplicateNode); }
-      else if (key === 'n') { event.preventDefault(); runAction(insertEmptyNode); }
-      else if (key === 'f') { event.preventDefault(); runAction(flattenVariation); }
+    const configuredAction = actionForAccelerator(acceleratorFromEvent(event));
+    if (configuredAction) {
+      event.preventDefault();
+      runAction(menuActions[configuredAction]);
       return;
     }
+    if (modifier && event.altKey) return;
     if (modifier && !event.altKey) {
       const key = event.key.toLowerCase();
-      if (key === 'n' && event.shiftKey) { event.preventDefault(); runAction(newWindow); }
-      else if (key === 'n') { event.preventDefault(); runAction(newGame); }
-      else if (key === 'o') { event.preventDefault(); runAction(openSgf); }
-      else if (key === 's') { event.preventDefault(); runAction(() => saveSgf(event.shiftKey)); }
-      else if (key === 'q') { event.preventDefault(); runAction(event.shiftKey ? quitApp : saveBoardPicture); }
-      else if (key === 'z') { event.preventDefault(); runAction(event.shiftKey ? redo : undo); }
-      else if (key === 'y') { event.preventDefault(); runAction(redo); }
-      else if (key === 'e' && event.shiftKey) { event.preventDefault(); runAction(() => toggleCountMode('estimate')); }
-      else if (key === 'r' && event.shiftKey) { event.preventDefault(); runAction(() => toggleCountMode('score')); }
-      else if (key === 'e') { event.preventDefault(); runAction(toggleEditMode); }
+      // Fixed auxiliary shortcuts. They are not rebindable and are reserved by
+      // the Preferences shortcut editor.
+      if (key === 'y') { event.preventDefault(); runAction(redo); }
       else if (key === 'p' && event.shiftKey) { event.preventDefault(); runAction(toggleTurn); }
       else if (key === 'd' && event.shiftKey) { event.preventDefault(); runAction(() => selectTool('dim')); }
-      else if (key === 'c' && event.shiftKey) { event.preventDefault(); runAction(copySgf); }
-      else if (key === 'v' && event.shiftKey) { event.preventDefault(); runAction(pasteSgf); }
-      else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); runAction(deleteNode); }
+      else if (event.key === 'Backspace') { event.preventDefault(); runAction(deleteNode); }
       else if (/^[1-9]$/.test(key)) {
         event.preventDefault();
         if (key === '1' && (selectedTool === 'stone_1' || selectedTool === 'stone_-1')) {

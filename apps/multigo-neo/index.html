@@ -425,6 +425,9 @@
               <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-show-edit-comment" aria-checked="true">
                 <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Edit Comment</span>
               </button>
+              <button type="button" class="menu-item menu-subitem" role="menuitemcheckbox" data-action="toggle-mini-goban" aria-checked="true">
+                <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Show Mini Goban</span><kbd data-accel="Ctrl+Shift+M">Ctrl+Shift+M</kbd>
+              </button>
             </div>
           </div>
           <div class="menu-submenu">
@@ -605,10 +608,13 @@
           <button type="button" class="menu-item" role="menuitem" data-action="doc-tutorial">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Tutorial (PDF)</span>
           </button>
-          <button type="button" class="menu-item" role="menuitem" data-action="doc-reference">
-            <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reference (PDF)</span>
-          </button>
-          <div class="menu-separator" role="separator"></div>
+<button type="button" class="menu-item" role="menuitem" data-action="doc-reference">
+<span class="menu-check" aria-hidden="true"></span><span class="menu-label">Reference (PDF)</span>
+</button>
+<button type="button" class="menu-item" role="menuitem" data-action="doc-download">
+<span class="menu-check" aria-hidden="true"></span><span class="menu-label">Get PDF Manuals…</span>
+</button>
+<div class="menu-separator" role="separator"></div>
           <button type="button" class="menu-item" role="menuitem" data-action="shortcuts">
             <span class="menu-check" aria-hidden="true"></span><span class="menu-label">Keyboard Shortcuts</span><kbd>F1</kbd>
           </button>
@@ -1152,7 +1158,7 @@
       <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
     </div>
     <div class="dialog-body">
-      <p class="about-name">MultiGo Neo <span class="muted">1.1.40</span></p>
+      <p class="about-name">MultiGo Neo <span class="muted">1.1.41</span></p>
       <p>A Go record editor and player modelled on the MultiGo workspace: a 13×13 board,
          game information, a move list, and a status bar in a single-window desktop shell.</p>
       <dl class="about-meta">
@@ -1227,6 +1233,7 @@
         <div class="setup-nav-heading">General</div>
         <button type="button" class="setup-tab" data-setup-tab="traverse">Traverse</button>
         <button type="button" class="setup-tab" data-setup-tab="edit">Edit</button>
+        <button type="button" class="setup-tab" data-setup-tab="shortcuts">Shortcuts</button>
       </nav>
       <div class="setup-panels">
         <section class="setup-panel" data-setup-panel="board">
@@ -1365,6 +1372,17 @@
             <div class="input-suffix"><input id="setup-max-sgf" type="number" min="1" max="500" step="1"> <span>MB</span></div>
           </div>
           <p class="setup-note">BIG5 auto-detection, new-file templates and automatic branch merging are not implemented. The size limit applies to opening, importing, and saving.</p>
+        </section>
+
+        <section class="setup-panel" data-setup-panel="shortcuts" hidden>
+          <h3>Keyboard Shortcuts</h3>
+          <p class="setup-note">Click a shortcut, then press a new key combination. Press <kbd>Escape</kbd> to cancel or <kbd>Backspace</kbd> to clear. Shortcuts use Ctrl on Windows/Linux and the primary modifier on macOS.</p>
+          <div class="shortcut-tools">
+            <input id="shortcut-search" type="search" placeholder="Search commands" aria-label="Search keyboard shortcuts">
+            <button type="button" class="btn" id="shortcut-reset-all">Reset All Shortcuts</button>
+          </div>
+          <div class="shortcut-list" id="shortcut-list" role="list" aria-label="Keyboard shortcut assignments"></div>
+          <p class="dialog-error" id="shortcut-error" role="alert" hidden></p>
         </section>
       </div>
     </div>
@@ -1554,6 +1572,11 @@
       <button type="button" class="btn btn-primary" id="engines-save">Save</button>
     </div>
   </dialog>
+
+  <div class="branch-preview" id="branch-preview" role="tooltip" hidden>
+    <div class="branch-preview-title" id="branch-preview-title"></div>
+    <div class="branch-preview-board" id="branch-preview-board"></div>
+  </div>
 
   <input type="file" id="sgf-file" accept=".sgf,application/x-go-sgf,text/plain" hidden>
   <input type="file" id="import-sgf-files" accept=".sgf,application/x-go-sgf,text/plain" multiple hidden>

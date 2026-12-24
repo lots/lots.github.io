@@ -120,6 +120,7 @@ here, or the next sync will overwrite the change.
 | Folder | Built from | Refresh |
 | --- | --- | --- |
 | `apps/chessclock/` | `lots/ChessClock` (the published file whitelist) | copy the runtime files; its README lists the set |
+| `apps/landbattle/` | `lots/my-LandBattle` → `luzhanqi/` → `npm run build` → `luzhanqi/dist/` | copy `dist/*` (`index.html`, `favicon.svg`, `assets/`); the Vite `base` is `./`, so it runs from any sub-path |
 | `apps/multigo-neo/` | `lots/my-MultiGoNeo` → `npm run dist:web` → `web-portable/` | copy **the whole `src/` tree** plus the four `*.pdf` files — the runtime now also needs `themes/`, `vendor/` and `assets/icons/` |
 | `apps/sgfmill-ff4/` | `lots/my-sgfmill` → `WebApp/` | copy `index.html`, `styles.css`, `js/`, `standalone.html` |
 | `apps/multilingual-goterm/` | `my-multilingual-goterm` → `app/` (no git repo) | copy `index.html`, `app.css`, `*.js`; skip `README.txt` and `start.bat` |

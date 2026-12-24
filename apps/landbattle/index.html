@@ -10,10 +10,29 @@
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>陆战军棋 · 方寸沙场</title>
-    <script type="module" crossorigin src="./assets/index-DWcHt_BX.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DNwnRd2D.css">
+    <script type="module" crossorigin src="./assets/main-fzUjisPY.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/audio-CTQS2-fe.js">
+    <link rel="stylesheet" crossorigin href="./assets/audio-C530LvO4.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-BYNtp6SO.css">
   </head>
   <body>
+    <!-- Launch splash: shown before the app for ~2 s; click/tap it to continue
+         early (ui/splash.ts removes it after the fade). -->
+    <div
+      id="splash"
+      class="splash"
+      role="button"
+      tabindex="0"
+      aria-label="点击进入游戏 / Tap to enter the game"
+    >
+      <img
+        class="splash__image"
+        src="./assets/splash-screen-DId_DLo-.jpg"
+        alt="陆军棋 · Land Battle Chess"
+        draggable="false"
+      />
+      <span class="splash__hint" aria-hidden="true">点击进入 · Tap to enter</span>
+    </div>
     <!-- Mount points used by src/ui/app.ts (never remove/rename without updating App):
          #app         all game/home markup (fully re-rendered)
          #overlay-root modal backdrop + dialog markup

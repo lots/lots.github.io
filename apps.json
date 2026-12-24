@@ -30,34 +30,6 @@
       "updated": "2026-12-14"
     },
     {
-      "slug": "landbattle",
-      "title": {
-        "en": "Land Battle Chess",
-        "zh": "陆战军棋"
-      },
-      "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, local two-player (open or fog-of-war) and a three-level AI opponent. Board, animation, sound and AI all run locally — play offline in English or 简体中文.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2），支持双人同屏（明棋或暗棋）与三档难度的人机对战。棋盘、动画、音效与 AI 全部本地运行，离线可玩，中英双语。"
-      },
-      "cta": {
-        "en": "Play Land Battle Chess",
-        "zh": "开始对弈"
-      },
-      "url": "/apps/landbattle/",
-      "icon": "/assets/apps/landbattle.svg",
-      "image": "/assets/apps/landbattle-shot.jpg",
-      "imageShape": "landscape",
-      "imageAlt": {
-        "en": "Land Battle Chess deployment screen: the 12×5 board with red pieces and the army roster",
-        "zh": "陆战军棋布阵界面：12×5 棋盘上的红方棋子与部队名册"
-      },
-      "tags": ["games"],
-      "badges": ["offline", "bilingual"],
-      "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.0.0",
-      "updated": "2026-12-24"
-    },
-    {
       "slug": "multigo-neo",
       "title": {
         "en": "MultiGo Neo",
@@ -84,6 +56,34 @@
       "repo": "https://github.com/lots/my-MultiGoNeo",
       "version": "1.1.40",
       "updated": "2026-12-21"
+    },
+    {
+      "slug": "landbattle",
+      "title": {
+        "en": "Land Battle Chess",
+        "zh": "陆战军棋"
+      },
+      "description": {
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, local two-player (open or fog-of-war) and a three-level AI opponent. Board, animation, sound and AI all run locally — play offline in English or 简体中文.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2），支持双人同屏（明棋或暗棋）与三档难度的人机对战。棋盘、动画、音效与 AI 全部本地运行，离线可玩，中英双语。"
+      },
+      "cta": {
+        "en": "Play Land Battle Chess",
+        "zh": "开始对弈"
+      },
+      "url": "/apps/landbattle/",
+      "icon": "/assets/apps/landbattle.svg",
+      "image": "/assets/apps/landbattle-shot.jpg",
+      "imageShape": "landscape",
+      "imageAlt": {
+        "en": "Land Battle Chess deployment screen: the 12×5 board with red pieces and the army roster",
+        "zh": "陆战军棋布阵界面：12×5 棋盘上的红方棋子与部队名册"
+      },
+      "tags": ["games"],
+      "badges": ["offline", "bilingual"],
+      "repo": "https://github.com/lots/my-LandBattle",
+      "version": "1.0.0",
+      "updated": "2026-12-24"
     },
     {
       "slug": "sgfmill-ff4",

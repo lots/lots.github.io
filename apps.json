@@ -92,8 +92,8 @@
         "zh": "陆战军棋"
       },
       "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, and a replay viewer for saved .lzq records. Board, animation, sound and AI run locally — play in English or 简体中文.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；既能通过公开房间与人对弈，也可挑战三档难度的人机，还能回放保存的 .lzq 对局记录。棋盘、动画、音效与 AI 都在本地运行，中英双语。"
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, and record replay — save finished games as .lzq files, watch them back, or load the sample-games gallery. Board, animation, sound and AI run locally — play in English or 简体中文.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；既能通过公开房间与人对弈，也可挑战三档难度的人机；还能把对局存成 .lzq 记录回放，或到示例棋局库直接观看。棋盘、动画、音效与 AI 都在本地运行，中英双语。"
       },
       "cta": {
         "en": "Play Land Battle Chess",
@@ -104,13 +104,13 @@
       "image": "/assets/apps/landbattle-shot.jpg",
       "imageShape": "landscape",
       "imageAlt": {
-        "en": "Land Battle Chess deployment screen: the 12×5 board with red pieces and the army roster",
-        "zh": "陆战军棋布阵界面：12×5 棋盘上的红方棋子与部队名册"
+        "en": "Land Battle Chess home screen with its three modes: Man-vs-Man Online, Versus AI and Record Replay",
+        "zh": "陆战军棋首页：联机对战、人机对战与回放记录三个入口"
       },
       "tags": ["games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.2.0",
+      "version": "1.4.0",
       "updated": "2026-12-25"
     },
     {

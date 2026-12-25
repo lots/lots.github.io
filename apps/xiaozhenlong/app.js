@@ -906,8 +906,8 @@
 
   // src/puzzle-model.js
   var import_sgf = __toESM(require_main2(), 1);
-  var SUCCESS_RE = /恭喜|答对|佩服/;
-  var FAILURE_RE = /失败|没成功|不成功|未成功|重来|再做|再想|换种|换一种|不对|不行|错了|被吃|自杀/;
+  var SUCCESS_RE = /恭喜|答对|佩服|^(?:(?:this is\s+)?also\s+correct|correct)\b/i;
+  var FAILURE_RE = /失败|没成功|不成功|未成功|重来|再做|再想|换种|换一种|不对|不行|错了|被吃|自杀|^almost\s+correct\b|^almost\s+got\s+it\b|have another go|^wrong\b|^incorrect\b|\bnot correct\b|try again/i;
   function classifyComment(comment) {
     if (!comment) return "neutral";
     if (SUCCESS_RE.test(comment) && !FAILURE_RE.test(comment)) return "success";
@@ -1937,6 +1937,9 @@
       showSolution: "Show answer",
       undo: "Undo",
       skip: "Skip",
+      nextProblemBtn: "Next problem",
+      nextProblemSub: "unrated \u2192 counts as Good",
+      nextProblemHint: "Next problem: if the puzzle is solved but not rated, the attempt is recorded as Good. While still solving, this skips the card for this round (no rating recorded).",
       retry: "Try again",
       correctShort: "\u2713 Good \u2014 keep going.",
       solvedTitle: "\u2713 Correct!",
@@ -1977,6 +1980,7 @@
       deckLegendDue: "Due",
       deckLegendScheduled: "Scheduled",
       deckHint: "Click a number to practise that problem now.",
+      deckSetMeta: "{done} / {total} practised",
       close: "Close",
       settingsTitle: "Settings",
       setNewPerDay: "New problems per day",
@@ -2003,7 +2007,10 @@
       allProblems: "All",
       storageNote: "All players live in this browser\u2019s local storage. Export a backup before switching devices.",
       aboutTitle: "Problems & credits",
-      aboutBody: "This app ships without puzzle data \u2014 bring your own compatible SGF set. Problem content remains \xA9 its respective authors. App code MIT.",
+      aboutBody: "App code is MIT-licensed. Problem content remains \xA9 its respective authors and keeps its own licence.",
+      aboutData: "Problem data: {attribution}. Licensed under {license}. Adapted here into three collections with renumbered ids and trimmed prompts \u2014 non-commercial use only, share alike. App code is MIT.",
+      aboutSourceLink: "Source repository",
+      aboutLicenseLink: "Licence text",
       shortcutsTitle: "Keyboard",
       shortcutsBody: "H hint \xB7 U undo \xB7 S show answer \xB7 1\u20134 rate after solving \xB7 Esc close dialog",
       shortcutsPlay: "H hint \xB7 U undo \xB7 S show answer",
@@ -2060,7 +2067,8 @@
       answerNoCaptures: "No captures in this line",
       formLabel: "Form",
       currentUserLabel: "User",
-      footerNote: "Your progress never leaves this browser."
+      footerNote: "Your progress never leaves this browser.",
+      footerCredit: "Problems: Go Game Guru \xB7 CC BY-NC-SA 4.0"
     },
     zh: {
       tagline: "\u6B7B\u6D3B\u9898 \xB7 \u6BCF\u5929\u4E00\u70B9",
@@ -2103,6 +2111,9 @@
       showSolution: "\u770B\u7B54\u6848",
       undo: "\u64A4\u9500",
       skip: "\u8DF3\u8FC7",
+      nextProblemBtn: "\u4E0B\u4E00\u9898",
+      nextProblemSub: "\u672A\u8BC4\u4EF7\u6309\u300C\u4F1A\u4E86\u300D\u8BB0\u5F55",
+      nextProblemHint: "\u4E0B\u4E00\u9898\uFF1A\u5DF2\u89E3\u51FA\u4F46\u672A\u8BC4\u4EF7\u65F6\uFF0C\u6309\u300C\u4F1A\u4E86\u300D\u8BB0\u5F55\u672C\u6B21\u6210\u7EE9\uFF1B\u8FD8\u6CA1\u89E3\u51FA\u65F6\uFF0C\u8DF3\u8FC7\u672C\u9898\uFF08\u672C\u8F6E\u4E0D\u518D\u51FA\u73B0\uFF0C\u4E0D\u8BB0\u5F55\u8BC4\u4EF7\uFF09\u3002",
       retry: "\u518D\u8BD5\u4E00\u6B21",
       correctShort: "\u2713 \u597D\u68CB\uFF0C\u7EE7\u7EED\u3002",
       solvedTitle: "\u2713 \u6B63\u89E3\uFF01",
@@ -2143,6 +2154,7 @@
       deckLegendDue: "\u5230\u671F",
       deckLegendScheduled: "\u5DF2\u6392\u671F",
       deckHint: "\u70B9\u51FB\u9898\u53F7\u53EF\u76F4\u63A5\u7EC3\u4E60\u8BE5\u9898\u3002",
+      deckSetMeta: "\u5DF2\u7EC3 {done} / {total}",
       close: "\u5173\u95ED",
       settingsTitle: "\u8BBE\u7F6E",
       setNewPerDay: "\u6BCF\u65E5\u65B0\u9898",
@@ -2169,7 +2181,10 @@
       allProblems: "\u5168\u90E8",
       storageNote: "\u6240\u6709\u7528\u6237\u7684\u6570\u636E\u90FD\u4FDD\u5B58\u5728\u6B64\u6D4F\u89C8\u5668\u7684\u672C\u5730\u5B58\u50A8\u4E2D\uFF0C\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u5907\u4EFD\u3002",
       aboutTitle: "\u5173\u4E8E\u9898\u76EE\u4E0E\u7248\u6743",
-      aboutBody: "\u672C\u5E94\u7528\u4E0D\u9644\u5E26\u9898\u5E93\u2014\u2014\u8BF7\u5BFC\u5165\u4F60\u81EA\u5DF1\u7684\u517C\u5BB9 SGF \u9898\u76EE\u96C6\u3002\u9898\u76EE\u7248\u6743\u5F52\u5404\u81EA\u6743\u5229\u4EBA\u6240\u6709\u3002\u5E94\u7528\u4EE3\u7801 MIT\u3002",
+      aboutBody: "\u5E94\u7528\u4EE3\u7801\u91C7\u7528 MIT \u8BB8\u53EF\u3002\u9898\u76EE\u7248\u6743\u5F52\u5404\u81EA\u4F5C\u8005\u6240\u6709\uFF0C\u5E76\u9075\u5FAA\u5404\u81EA\u7684\u8BB8\u53EF\u3002",
+      aboutData: "\u9898\u76EE\u6765\u6E90\uFF1A{attribution}\u3002\u91C7\u7528 {license} \u8BB8\u53EF\u3002\u672C\u5E94\u7528\u5C06\u5176\u62C6\u5206\u4E3A\u4E09\u4E2A\u9898\u5E93\u3001\u91CD\u65B0\u7F16\u53F7\u5E76\u7CBE\u7B80\u63D0\u793A\u6587\u5B57\uFF1B\u4EC5\u9650\u975E\u5546\u4E1A\u4F7F\u7528\uFF0C\u6539\u7F16\u987B\u6CBF\u7528\u540C\u4E00\u8BB8\u53EF\u3002\u5E94\u7528\u4EE3\u7801\u4E3A MIT\u3002",
+      aboutSourceLink: "\u9898\u76EE\u6765\u6E90\u4ED3\u5E93",
+      aboutLicenseLink: "\u8BB8\u53EF\u5168\u6587",
       shortcutsTitle: "\u952E\u76D8\u5FEB\u6377\u952E",
       shortcutsBody: "H \u63D0\u793A \xB7 U \u64A4\u9500 \xB7 S \u770B\u7B54\u6848 \xB7 \u7B54\u5BF9\u540E 1\u20134 \u8BC4\u4EF7 \xB7 Esc \u5173\u95ED\u5F39\u7A97",
       shortcutsPlay: "H \u63D0\u793A \xB7 U \u64A4\u9500 \xB7 S \u770B\u7B54\u6848",
@@ -2226,7 +2241,8 @@
       answerNoCaptures: "\u672C\u7B54\u6848\u65E0\u63D0\u5B50",
       formLabel: "\u5F62\u6001",
       currentUserLabel: "\u5F53\u524D\u7528\u6237",
-      footerNote: "\u5B66\u4E60\u8FDB\u5EA6\u4E0D\u4F1A\u79BB\u5F00\u4F60\u7684\u6D4F\u89C8\u5668\u3002"
+      footerNote: "\u5B66\u4E60\u8FDB\u5EA6\u4E0D\u4F1A\u79BB\u5F00\u4F60\u7684\u6D4F\u89C8\u5668\u3002",
+      footerCredit: "\u9898\u76EE\uFF1AGo Game Guru \xB7 CC BY-NC-SA 4.0"
     }
   };
   function resolveLang(setting, navLang) {
@@ -2805,8 +2821,13 @@
       render();
     }
   }
-  function doSkip() {
-    if (!app.session || !app.currentId) return;
+  function doNextProblem() {
+    const s = app.session;
+    if (!s || !app.currentId) return;
+    if (s.isSolved) {
+      rate("good");
+      return;
+    }
     app.skipped.add(app.currentId);
     startNext();
   }
@@ -3047,6 +3068,10 @@
     </button>
     <div class="top-actions">
       <button class="btn ghost" data-action="open-deck" aria-label="${esc(t("library"))}">${icon("grid")}<span>${esc(t("library"))}</span></button>
+      <div class="view-switch lang-switch" role="group" aria-label="${esc(t("setLanguage"))}">
+        <button class="view-option${lang() === "zh" ? " is-active" : ""}" data-action="set-main-language" data-lang="zh" aria-pressed="${lang() === "zh"}" title="${esc(t("setLanguage"))}" lang="zh-CN">\u4E2D\u6587</button>
+        <button class="view-option${lang() === "en" ? " is-active" : ""}" data-action="set-main-language" data-lang="en" aria-pressed="${lang() === "en"}" title="${esc(t("setLanguage"))}" lang="en">EN</button>
+      </div>
       <button class="btn ghost" data-action="open-settings" aria-label="${esc(t("settings"))}">${icon("gear")}<span>${esc(t("settings"))}</span></button>
     </div>
   </header>`;
@@ -3225,12 +3250,16 @@
         return `<button class="rate rate-${r}" data-action="rate" data-rating="${r}"><span class="rate-label">${esc(t("rating" + k))}</span><span class="rate-due">${esc(formatDueDelay(lang(), preview[r]))}</span></button>`;
       }).join("")}
       </div>
+      <button class="btn soft wide next-btn" data-action="next-problem" title="${esc(t("nextProblemHint"))}">
+        <span>${esc(t("nextProblemBtn"))} <span aria-hidden="true">\u2192</span></span>
+        <small class="next-sub">${esc(t("nextProblemSub"))}</small>
+      </button>
       <p class="micro center">${esc(t("shortcutsBody"))}</p>
     </section>`;
     } else if (s.isRefuting) {
       controls = `<div class="control-stack">
       <button class="btn solid wide" data-action="retry">${icon("refresh")}<span>${esc(t("retry"))}</span></button>
-      <button class="btn text wide" data-action="skip">${esc(t("skip"))}</button>
+      <button class="btn text wide" data-action="next-problem" title="${esc(t("nextProblemHint"))}">${esc(t("nextProblemBtn"))}</button>
     </div>`;
     } else {
       controls = `<div class="control-stack">
@@ -3240,7 +3269,7 @@
       </div>
       <div class="controls-grid two">
         <button class="btn text" data-action="undo" ${s.history.length ? "" : "disabled"}>${icon("undo")}<span>${esc(t("undo"))}</span></button>
-        <button class="btn text" data-action="skip">${icon("skip")}<span>${esc(t("skip"))}</span></button>
+        <button class="btn text" data-action="next-problem" title="${esc(t("nextProblemHint"))}">${icon("skip")}<span>${esc(t("nextProblemBtn"))}</span></button>
       </div>
     </div>`;
     }
@@ -3280,14 +3309,31 @@
   function renderDeckModal() {
     const st = stats();
     const ts = now();
-    const cells = PROBLEMS.map((p) => {
-      const c = prog().cards[p.id];
+    const cards = prog().cards;
+    const groups = [];
+    for (const p of PROBLEMS) {
+      let g = groups[groups.length - 1];
+      if (!g || g.set !== p.set) {
+        g = { set: p.set, id: p.set, title: p.setTitle, items: [] };
+        groups.push(g);
+      }
+      g.items.push(p);
+    }
+    const cellFor = (p) => {
+      const c = cards[p.id];
       let cls = "new";
       if (c) {
         if (c.phase === "learning") cls = "learning";
         else if (c.phase === "review") cls = c.due <= ts ? "due" : "scheduled";
       }
       return `<button class="deck-cell st-${cls}${app.currentId === p.id ? " current" : ""}" data-action="start-card" data-id="${esc(p.id)}" title="${esc(`${p.setTitle} \xB7 ${p.label}`)}">${String(p.index).padStart(2, "0")}</button>`;
+    };
+    const sections = groups.map((g) => {
+      const done = g.items.filter((p) => cards[p.id]).length;
+      return `<section class="deck-set" data-set="${esc(g.id)}">
+        <div class="deck-set-head"><h3 class="deck-set-title">${esc(g.title)}</h3><span class="deck-set-meta">${esc(t("deckSetMeta", { done, total: g.items.length }))}</span></div>
+        <div class="deck-grid">${g.items.map(cellFor).join("")}</div>
+      </section>`;
     }).join("");
     return `<div class="overlay" data-action="backdrop">
     <div class="modal deck-modal" role="dialog" aria-modal="true" aria-label="${esc(t("deckTitle"))}">
@@ -3301,7 +3347,7 @@
         <span><i class="lg due"></i>${esc(t("deckLegendDue"))}</span>
         <span><i class="lg scheduled"></i>${esc(t("deckLegendScheduled"))}</span>
       </div>
-      <div class="deck-grid">${cells}</div>
+      <div class="deck-sets">${sections}</div>
       <p class="micro center">${esc(t("deckHint"))}</p>
     </div>
   </div>`;
@@ -3428,6 +3474,9 @@
     const langOpts = [["auto", t("langAuto")], ["zh", "\u4E2D\u6587"], ["en", "English"]].map(([v, label]) => `<option value="${v}" ${s.language === v ? "selected" : ""}>${esc(label)}</option>`).join("");
     const viewOpts = [["crop", t("viewCrop")], ["full", t("viewFull")]].map(([v, label]) => `<option value="${v}" ${s.view === v ? "selected" : ""}>${esc(label)}</option>`).join("");
     const pickOpts = [["sequence", t("pickModeSequence")], ["random", t("pickModeRandom")]].map(([v, label]) => `<option value="${v}" ${(prefs.pickMode || "sequence") === v ? "selected" : ""}>${esc(label)}</option>`).join("");
+    const credit = DATA && DATA.meta && DATA.meta.credit;
+    const creditHtml = credit ? `<p class="body-text">${esc(t("aboutData", { attribution: credit.attribution, license: credit.license }))}</p>
+      <p class="body-text micro"><a href="${esc(credit.sourceUrl)}" target="_blank" rel="noopener">${esc(t("aboutSourceLink"))}</a> \xB7 <a href="${esc(credit.licenseUrl)}" target="_blank" rel="noopener">${esc(t("aboutLicenseLink"))}</a></p>` : "";
     return `<div class="overlay" data-action="backdrop">
     <div class="modal settings-modal" role="dialog" aria-modal="true" aria-label="${esc(t("settingsTitle"))}">
       <div class="modal-head">
@@ -3456,6 +3505,7 @@
       <hr class="sep">
       <h3>${esc(t("aboutTitle"))}</h3>
       <p class="body-text">${esc(t("aboutBody"))}</p>
+      ${creditHtml}
       <h3>${esc(t("shortcutsTitle"))}</h3>
       <p class="body-text">${esc(t("shortcutsBody"))}</p>
       <div class="modal-foot"><span class="modal-version">${esc(APP_NAME)} \xB7 v${esc(APP_VERSION)}</span><button class="btn solid" data-action="close-modal">${esc(t("close"))}</button></div>
@@ -3465,6 +3515,7 @@
   function html() {
     const finished = app.finished || !app.session;
     const u = activeUser();
+    const credit = DATA && DATA.meta && DATA.meta.credit;
     return `${renderTopbar()}
   <main class="layout${finished ? " is-finished" : ""}">
     ${renderInfo()}
@@ -3478,7 +3529,9 @@
     <span class="dot">\xB7</span>
     <span class="footer-version">${esc(APP_NAME)} <strong>v${esc(APP_VERSION)}</strong></span>
     <span class="dot">\xB7</span>
-    <span>${esc(t("footerNote"))}</span>
+    <span>${esc(t("footerNote"))}</span>${credit ? `
+    <span class="dot">\xB7</span>
+    <a class="footer-credit" href="${esc(credit.sourceUrl)}" target="_blank" rel="noopener">${esc(t("footerCredit"))}</a>` : ""}
   </footer>`;
   }
   function render() {
@@ -3534,6 +3587,15 @@
           app.modal = "settings";
           render();
           break;
+        case "set-main-language": {
+          const next = el.dataset.lang === "zh" ? "zh" : "en";
+          if (app.store.settings.language !== next) {
+            app.store.settings.language = next;
+            saveStore2();
+            render();
+          }
+          break;
+        }
         case "open-users":
           openUsersModal();
           break;
@@ -3589,7 +3651,8 @@
           doUndo();
           break;
         case "skip":
-          doSkip();
+        case "next-problem":
+          doNextProblem();
           break;
         case "retry":
           doRetry();

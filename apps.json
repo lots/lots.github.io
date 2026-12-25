@@ -58,6 +58,34 @@
       "updated": "2026-12-22"
     },
     {
+      "slug": "xiaozhenlong",
+      "title": {
+        "en": "XiaoZhenlong",
+        "zh": "小珍珑"
+      },
+      "description": {
+        "en": "A tsumego (life-and-death) trainer: answer-tree judging with refutations and hints, spaced repetition (Again/Hard/Good/Easy), multiple local profiles and progress stats. Ships with a 100-problem beginner set and can import your own SGF collections. Static, offline, English or 简体中文.",
+        "zh": "围棋死活题训练器：按 SGF 答案树判定正解，走错会给出应对与解说，另有提示、间隔复习（Again/Hard/Good/Easy）、多人本地档案与成绩统计。自带 100 道初级题目，也可导入自己的 SGF 题集。纯静态、离线，中英双语。"
+      },
+      "cta": {
+        "en": "Train tsumego",
+        "zh": "开始做题"
+      },
+      "url": "/apps/xiaozhenlong/",
+      "icon": "/assets/apps/xiaozhenlong.svg",
+      "image": "/assets/apps/xiaozhenlong-shot.jpg",
+      "imageShape": "landscape",
+      "imageAlt": {
+        "en": "XiaoZhenlong training screen: a 19×19 board with a Black-to-play problem, hint buttons and deck progress",
+        "zh": "小珍珑做题界面：19×19 棋盘上的黑先死活题、提示按钮与题组进度"
+      },
+      "tags": ["study"],
+      "badges": ["offline", "bilingual"],
+      "repo": "https://github.com/lots/tsumego-trainer",
+      "version": "0.2.0",
+      "updated": "2026-12-25"
+    },
+    {
       "slug": "landbattle",
       "title": {
         "en": "Land Battle Chess",

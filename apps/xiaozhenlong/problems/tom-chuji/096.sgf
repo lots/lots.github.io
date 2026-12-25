@@ -1,0 +1,19 @@
+(;FF[4]GM[1]CA[UTF-8]SZ[19]
+AW[rr][rq][rp][ro][sp][qp][pp][op]
+AB[so][sn][rn][qo][po][oo][qm][np][nq][pq][qq][lq]
+  (;B[pr]
+  ;W[sr]C[要活，你怎么办]
+  ;B[rs]
+  ;W[qs]
+  ;B[qr]C[恭喜答对]
+  )
+  (;B[qr]
+  ;W[rs]C[要活，你怎么办]
+  ;B[sr]
+  ;W[oq]
+  ;B[or]
+  ;W[pr]C[你不行啦]
+  ;B[ps]
+  ;W[qs]C[失败，请重做]
+  )
+)

@@ -1,0 +1,19 @@
+(;FF[4]GM[1]CA[UTF-8]SZ[19]
+C[黑先劫]
+AB[rc][qb][qa][pc][pd][oe][ne][me][le][ke][jd][ic][kc][kb]
+AW[jc][kd][ld][md][nd][oc][nb][oa][pb][pa]
+  (;B[mb]
+  ;W[mc]C[你跳入，我做眼，你怎么办？]
+  ;B[la]C[虎是好手。]
+  ;W[od]
+  ;B[na]C[成劫。恭喜答对]
+  )
+  (;B[mc]
+  C[这么走有些无理吧？]
+  ;W[lc]
+  ;B[mb]
+  ;W[lb]
+  ;B[la]
+  ;W[jb]C[失败。请重新开始]
+  )
+)

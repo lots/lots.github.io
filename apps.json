@@ -92,8 +92,8 @@
         "zh": "陆战军棋"
       },
       "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and a sample-games gallery. English mode shows an insignia piece skin (FM, GEN, COL, CPT …); 简体中文 keeps the calligraphic names. Board, animation, sound and AI run locally.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放与示例棋局库一应俱全。英文模式的明棋换成军衔徽章棋子（FM、GEN、COL、CPT 等），中文模式保留书法棋子。棋盘、动画、音效与 AI 都在本地运行。"
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and a sample-games gallery. Every face-up piece wears an insignia skin (badge, big label, symbol chip) in both Chinese and English. Board, animation, sound and AI run locally.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放与示例棋局库一应俱全。中英模式下明棋都采用徽章皮肤（徽记、大字、符号标）。棋盘、动画、音效与 AI 都在本地运行。"
       },
       "cta": {
         "en": "Play Land Battle Chess",
@@ -104,13 +104,13 @@
       "image": "/assets/apps/landbattle-shot.jpg",
       "imageShape": "landscape",
       "imageAlt": {
-        "en": "Land Battle Chess in English mode: the deployment board with insignia-skin pieces (COL, CPT, GEN …) and the army roster",
-        "zh": "英文模式的陆战军棋布阵界面：军衔徽章皮肤的红方棋子（COL、CPT、GEN 等）与部队名册"
+        "en": "Land Battle Chess in Chinese mode: the deployment board with insignia-skin pieces (司令, 军长, 师长 …) and the army roster",
+        "zh": "中文模式的陆战军棋布阵界面：徽章皮肤的红方棋子（司令、军长、师长等）与部队名册"
       },
       "tags": ["games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "updated": "2026-12-26"
     },
     {

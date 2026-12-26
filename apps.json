@@ -92,8 +92,8 @@
         "zh": "陆战军棋"
       },
       "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and a sample-games gallery. Every face-up piece wears an insignia skin (badge, large label, symbol chip) in both Chinese and English, and a pre-game option decides whether combat reveals both fighters (default: do not reveal). Board, animation, sound and AI run locally.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放与示例棋局库一应俱全。中英模式下明棋都采用徽章皮肤（徽记、大字、符号标），开局前可选择战斗后是否亮明双方（默认不亮明）。棋盘、动画、音效与 AI 都在本地运行。"
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and four published AI-vs-AI sample games. Every face-up piece wears an insignia skin in both Chinese and English; an Options page sets whether combat reveals both fighters (default: do not reveal) and how detailed the battle report is (Full / Compact / Minimal). Board, animation, sound and AI run locally.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放，以及四局完整的 AI 对 AI 示例棋局。中英模式下明棋都采用徽章皮肤；选项页可设定战斗后是否亮明双方（默认不亮明）以及战报详略（完整 / 精简 / 极简）。棋盘、动画、音效与 AI 都在本地运行。"
       },
       "cta": {
         "en": "Play Land Battle Chess",
@@ -110,7 +110,7 @@
       "tags": ["games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.7.1",
+      "version": "1.8.3",
       "updated": "2026-12-26"
     },
     {

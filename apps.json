@@ -92,8 +92,8 @@
         "zh": "陆战军棋"
       },
       "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and four published AI-vs-AI sample games. Build and save your own deployments in the Formation Library, watch combat power beside the board, and set combat reveal and battle-report detail on the Options page. Every face-up piece wears an insignia skin in both Chinese and English; board, animation, sound and AI run locally.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放，以及四局完整的 AI 对 AI 示例棋局。布阵库可保存并点击交换自己的阵型，棋盘旁显示双方战力，选项页可调整战斗后是否亮明与战报详略。中英模式下明棋都采用徽章皮肤；棋盘、动画、音效与 AI 都在本地运行。"
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and four published AI-vs-AI sample games. Build and save your own deployments in the Formation Library — built-in examples now include the online-inspired Online Balanced and One Strong, Two Bombs — watch combat power beside the board, and set combat reveal and battle-report detail on the Options page. Every face-up piece wears an insignia skin in both Chinese and English; board, animation, sound and AI run locally.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放，以及四局完整的 AI 对 AI 示例棋局。布阵库可保存并点击交换自己的阵型，内置范例新增「在线均衡」与「一强两保」；棋盘旁显示双方战力，选项页可调整战斗后是否亮明与战报详略。中英模式下明棋都采用徽章皮肤；棋盘、动画、音效与 AI 都在本地运行。"
       },
       "cta": {
         "en": "Play Land Battle Chess",
@@ -104,13 +104,13 @@
       "image": "/assets/apps/landbattle-shot.jpg",
       "imageShape": "landscape",
       "imageAlt": {
-        "en": "Land Battle Chess home screen: FM and GEN hero tiles in the insignia skin, with Options and Formation Library entries and the three modes Man-vs-Man Online, Versus AI and Record Replay",
-        "zh": "陆战军棋首页：徽章皮肤的 FM、GEN 棋子，带选项与布阵库入口，以及联机对战、人机对战、回放记录三个入口"
+        "en": "Land Battle Chess Formation Library showing the new online-inspired examples: Online Balanced and One Strong, Two Bombs",
+        "zh": "陆战军棋布阵库：新增的「在线均衡」与「一强两保」范例"
       },
       "tags": ["games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.8.19",
+      "version": "1.8.21",
       "updated": "2026-12-27"
     },
     {

@@ -92,8 +92,8 @@
         "zh": "陆战军棋"
       },
       "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, record replay and four published AI-vs-AI sample games. Build and save your own deployments in the Formation Library — built-in examples now include the online-inspired Online Balanced and One Strong, Two Bombs — watch combat power beside the board, and set combat reveal and battle-report detail on the Options page. Every face-up piece wears an insignia skin in both Chinese and English; board, animation, sound and AI run locally.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、对局记录回放，以及四局完整的 AI 对 AI 示例棋局。布阵库可保存并点击交换自己的阵型，内置范例新增「在线均衡」与「一强两保」；棋盘旁显示双方战力，选项页可调整战斗后是否亮明与战报详略。中英模式下明棋都采用徽章皮肤；棋盘、动画、音效与 AI 都在本地运行。"
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, an AI-vs-AI live room with online spectators, record replay and four published sample games. Build and save deployments in the Formation Library; switch between the insignia and traditional woodcut piece skins on the Options page, along with reveal, no-combat move limit, HQ display and battle-report detail. Board, animation, sound and AI run locally.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、AI 对 AI 直播（可在线观战）、对局记录回放，以及四局示例棋局。布阵库可保存并点击交换阵型；选项页可在徽章皮肤与传统木刻棋子之间切换，并调整战斗后是否亮明、无战斗步数上限、大本营是否显示与战报详略。棋盘、动画、音效与 AI 都在本地运行。"
       },
       "cta": {
         "en": "Play Land Battle Chess",
@@ -104,14 +104,14 @@
       "image": "/assets/apps/landbattle-shot.jpg",
       "imageShape": "landscape",
       "imageAlt": {
-        "en": "Land Battle Chess Formation Library showing the new online-inspired examples: Online Balanced and One Strong, Two Bombs",
-        "zh": "陆战军棋布阵库：新增的「在线均衡」与「一强两保」范例"
+        "en": "Land Battle Chess home screen: FM and GEN hero tiles, two small traditional woodcut tiles, and the four modes Man-vs-Man Online, Versus AI, AI vs AI live and Record Replay",
+        "zh": "陆战军棋首页：FM、GEN 棋子与两枚传统木刻小棋子，以及联机对战、人机对战、AI 对 AI 直播与回放记录四个入口"
       },
       "tags": ["games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.8.21",
-      "updated": "2026-12-27"
+      "version": "1.8.35",
+      "updated": "2026-12-28"
     },
     {
       "slug": "sgfmill-ff4",

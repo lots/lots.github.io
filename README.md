@@ -59,7 +59,9 @@ if an icon is missing, a tag or badge is unknown, a slug is duplicated, an image
 also feeds `sitemap.xml`. Use the version and release date of the copy you actually host, not
 whatever is newest upstream — the card should not claim a build the site does not serve.
 
-Available `tags`: `games`, `study`, `tools` (used by the filter bar).
+Available `tags`: `go-tool`, `board-game`, `sgf`, `games`, `study`, `tools` (used by the filter bar).
+The narrow tags (`go-tool`, `board-game`, `sgf`) are also set as GitHub repository topics on
+the source repos, so the two stay in step when an app gets a new topic.
 Available `badges`: `offline`, `installable`, `android`, `bilingual`, `desktop`, `windows`.
 
 The first four apps turn on the filter + search toolbar automatically.

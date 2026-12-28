@@ -17,6 +17,9 @@ const p = (...parts) => join(ROOT, ...parts);
 const read = (file) => readFileSync(p(file), 'utf8');
 
 const TAGS = {
+  'go-tool': { en: 'Go tool', zh: '围棋工具' },
+  'board-game': { en: 'Board game', zh: '桌游' },
+  sgf: { en: 'SGF', zh: 'SGF 棋谱' },
   games: { en: 'Games', zh: '游戏' },
   study: { en: 'Study', zh: '学习' },
   tools: { en: 'Tools', zh: '工具' },

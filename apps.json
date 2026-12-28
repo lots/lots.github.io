@@ -22,7 +22,7 @@
         "en": "The clock mid-game in facing mode",
         "zh": "对局中的棋钟（对坐模式）"
       },
-      "tags": ["games"],
+      "tags": ["go-tool", "games"],
       "badges": ["offline", "installable", "android", "bilingual"],
       "featured": true,
       "repo": "https://github.com/lots/ChessClock",
@@ -51,7 +51,7 @@
         "en": "A finished 13×13 game in MultiGo Neo: red lines around White's territory, blue lines around Black's, and arrows on the key points",
         "zh": "MultiGo Neo 里的一局 13 路实战：红线是白棋围住的区域，蓝线是黑棋围住的区域，箭头指向关键处"
       },
-      "tags": ["games", "study"],
+      "tags": ["go-tool", "sgf", "games", "study"],
       "badges": ["offline", "desktop"],
       "repo": "https://github.com/lots/my-MultiGoNeo",
       "version": "1.1.41",
@@ -79,7 +79,7 @@
         "en": "XiaoZhenlong training screen: a 19×19 board with a Black-to-play problem, hint buttons and deck progress",
         "zh": "小珍珑做题界面：19×19 棋盘上的黑先死活题、提示按钮与题组进度"
       },
-      "tags": ["study"],
+      "tags": ["go-tool", "study"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/tsumego-trainer",
       "version": "0.2.0",
@@ -107,7 +107,7 @@
         "en": "Land Battle Chess home screen: FM and GEN hero tiles, two small traditional woodcut tiles, and the four modes Man-vs-Man Online, Versus AI, AI vs AI live and Record Replay",
         "zh": "陆战军棋首页：FM、GEN 棋子与两枚传统木刻小棋子，以及联机对战、人机对战、AI 对 AI 直播与回放记录四个入口"
       },
-      "tags": ["games"],
+      "tags": ["board-game", "games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
       "version": "1.8.35",
@@ -135,7 +135,7 @@
         "en": "The sgfmill toolkit with an SGF loaded: the game tree in one pane and the board position in another",
         "zh": "sgfmill 工具箱打开一份 SGF：一栏是分支树，另一栏是局面"
       },
-      "tags": ["tools", "study"],
+      "tags": ["go-tool", "sgf", "tools", "study"],
       "badges": ["offline"],
       "repo": "https://github.com/lots/my-sgfmill",
       "version": "1.1.1",
@@ -190,7 +190,7 @@
         "en": "my-Sabaki showing a finished professional game, with the result in the side panel",
         "zh": "my-Sabaki 打开一局已结束的职业对局，右侧显示对局结果"
       },
-      "tags": ["games", "study"],
+      "tags": ["go-tool", "sgf", "games", "study"],
       "badges": ["desktop", "windows", "offline"],
       "repo": "https://github.com/lots/my-Sabaki",
       "version": "0.61.0",

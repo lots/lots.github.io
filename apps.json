@@ -92,8 +92,8 @@
         "zh": "陆战军棋"
       },
       "description": {
-        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, an AI-vs-AI live room with online spectators, record replay and four published sample games. Build and save deployments in the Formation Library; switch between the insignia and traditional woodcut piece skins on the Options page, along with reveal, no-combat move limit, HQ display and battle-report detail. Board, animation, sound and AI run locally.",
-        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、AI 对 AI 直播（可在线观战）、对局记录回放，以及四局示例棋局。布阵库可保存并点击交换阵型；选项页可在徽章皮肤与传统木刻棋子之间切换，并调整战斗后是否亮明、无战斗步数上限、大本营是否显示与战报详略。棋盘、动画、音效与 AI 都在本地运行。"
+        "en": "Luzhanqi (Land Battle Chess) in the browser: a 12×5 board of hidden ranks, classic or modern rules, online man-vs-man duels through public game rooms, a three-level AI opponent, an AI-vs-AI live room with online spectators, record replay and four published sample games. Build and save deployments in the Formation Library, and flip the board between flat 2D and a wooden 3D perspective view with the 3D/2D button mid-game. Options cover reveal, no-combat move limit, HQ display and battle-report detail. Board, animation, sound and AI run locally.",
+        "zh": "浏览器里的陆战军棋：12×5 棋盘、暗棋定胜负，可选经典规则或现代规则（军种2）；联机人人对战、三档难度人机、AI 对 AI 直播（可在线观战）、对局记录回放，以及四局示例棋局。布阵库可保存并点击交换阵型；对局中可用 3D/2D 按钮在平面棋盘与木质透视 3D 棋盘之间切换。选项含亮明、无战斗步数上限、大本营显示与战报详略。棋盘、动画、音效与 AI 都在本地运行。"
       },
       "cta": {
         "en": "Play Land Battle Chess",
@@ -104,14 +104,14 @@
       "image": "/assets/apps/landbattle-shot.jpg",
       "imageShape": "landscape",
       "imageAlt": {
-        "en": "Land Battle Chess home screen: FM and GEN hero tiles, two small traditional woodcut tiles, and the four modes Man-vs-Man Online, Versus AI, AI vs AI live and Record Replay",
-        "zh": "陆战军棋首页：FM、GEN 棋子与两枚传统木刻小棋子，以及联机对战、人机对战、AI 对 AI 直播与回放记录四个入口"
+        "en": "Land Battle Chess in 3D perspective view: a wooden board with upright red and blue pieces during deployment",
+        "zh": "陆战军棋 3D 透视棋盘：布阵阶段立在木质棋盘上的红蓝棋子"
       },
       "tags": ["board-game", "games"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/my-LandBattle",
-      "version": "1.8.35",
-      "updated": "2026-12-28"
+      "version": "1.8.45",
+      "updated": "2026-12-29"
     },
     {
       "slug": "sgfmill-ff4",

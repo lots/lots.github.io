@@ -36,8 +36,8 @@
         "zh": "MultiGo Neo 围棋打谱"
       },
       "description": {
-        "en": "Load any SGF and walk its variations on a 9×9, 13×13 or 19×19 board. Red lines mark what White surrounds, blue lines what Black does, and arrows point at the moves worth talking about — the markup I use when teaching beginners. The browser build runs offline; the desktop app adds GTP engines and native dialogs.",
-        "zh": "读入任意 SGF，在 9×9、13×13 或 19×19 棋盘上逐手浏览变化。红线标出白棋围住的地方、蓝线标出黑棋的，箭头指向值得讲的那几手——教初学者时我就这样摆。浏览器版可离线使用，桌面版另有 GTP 引擎与原生文件对话框。"
+        "en": "Load any SGF and walk its variations on a 9×9, 13×13 or 19×19 board. Red lines mark what White surrounds, blue lines what Black does, and arrows point at the moves worth talking about — the markup I use when teaching beginners. The browser build runs offline; the desktop app adds GTP engines — GNU Go, Fuego, Pachi and KataGo 1.18.2 CUDA — and native dialogs.",
+        "zh": "读入任意 SGF，在 9×9、13×13 或 19×19 棋盘上逐手浏览变化。红线标出白棋围住的地方、蓝线标出黑棋的，箭头指向值得讲的那几手——教初学者时我就这样摆。浏览器版可离线使用，桌面版另有 GTP 引擎（GNU Go、Fuego、Pachi、KataGo 1.18.2 CUDA）与原生文件对话框。"
       },
       "cta": {
         "en": "Open MultiGo Neo",
@@ -54,8 +54,8 @@
       "tags": ["go-tool", "sgf", "games", "study"],
       "badges": ["offline", "desktop"],
       "repo": "https://github.com/lots/my-MultiGoNeo",
-      "version": "1.1.41",
-      "updated": "2026-12-22"
+      "version": "1.1.43",
+      "updated": "2026-12-31"
     },
     {
       "slug": "xiaozhenlong",
@@ -64,8 +64,8 @@
         "zh": "小珍珑"
       },
       "description": {
-        "en": "A tsumego (life-and-death) trainer: answer-tree judging with refutations and hints, spaced repetition (Again/Hard/Good/Easy), multiple local profiles and progress stats. Ships with 420 Go Game Guru problems (Easy / Intermediate / Hard), imports your own SGF collections right in the app (Library → Import collection), and offers Light / Medium / Dark themes. Static, offline, English or 简体中文.",
-        "zh": "围棋死活题训练器：按 SGF 答案树判定正解，走错会给出应对与解说，另有提示、间隔复习（Again/Hard/Good/Easy）、多人本地档案与成绩统计。自带 420 道 Go Game Guru 死活题（初级 / 中级 / 高级），可在应用内直接导入自己的 SGF 题集（资料库 → 导入题集），并提供浅色 / 中色 / 深色主题。纯静态、离线，中英双语。"
+        "en": "A tsumego (life-and-death) trainer: answer-tree judging with interactive refutation lines, an optional KataGo engine (Settings → KataGo engine: executable, model, visits), hints and spaced repetition (Again/Hard/Good/Easy). Ships with 420 Go Game Guru problems, imports your own SGF collections in the app, and has local profiles with a leaderboard, Light / Medium / Dark themes and a board report. Static, offline, English or 简体中文.",
+        "zh": "围棋死活题训练器：按 SGF 答案树判定正解，走错时进入可交互的应对变化并给出解说；可选 KataGo 引擎（设置 → KataGo 引擎：可执行文件、权重、每手访问次数），另有提示、间隔复习（Again/Hard/Good/Easy）。自带 420 道 Go Game Guru 死活题，可在应用内导入自己的 SGF 题集，提供本地档案、排行榜、浅色 / 中色 / 深色主题与棋盘报告。纯静态、离线，中英双语。"
       },
       "cta": {
         "en": "Train tsumego",
@@ -76,13 +76,13 @@
       "image": "/assets/apps/xiaozhenlong-shot.jpg",
       "imageShape": "landscape",
       "imageAlt": {
-        "en": "XiaoZhenlong training screen: a 19×19 board with a Black-to-play problem, hint buttons and deck progress",
-        "zh": "小珍珑做题界面：19×19 棋盘上的黑先死活题、提示按钮与题组进度"
+        "en": "XiaoZhenlong training screen: a cropped board with a Black-to-play problem, the Board report card, Leaderboard button and deck progress",
+        "zh": "小珍珑做题界面：裁切棋盘上的黑先死活题、棋盘报告卡片、排行榜按钮与题组进度"
       },
       "tags": ["go-tool", "study"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/tsumego-trainer",
-      "version": "0.3.0",
+      "version": "0.3.5",
       "updated": "2026-12-31"
     },
     {

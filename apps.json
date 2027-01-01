@@ -64,8 +64,8 @@
         "zh": "小珍珑"
       },
       "description": {
-        "en": "A tsumego (life-and-death) trainer: answer-tree judging with interactive refutation lines, an optional KataGo engine (Settings → KataGo engine: executable, model, visits), hints and spaced repetition (Again/Hard/Good/Easy). Ships with 420 Go Game Guru problems, imports your own SGF collections in the app, and has local profiles with a leaderboard, Light / Medium / Dark themes and a board report. Static, offline, English or 简体中文.",
-        "zh": "围棋死活题训练器：按 SGF 答案树判定正解，走错时进入可交互的应对变化并给出解说；可选 KataGo 引擎（设置 → KataGo 引擎：可执行文件、权重、每手访问次数），另有提示、间隔复习（Again/Hard/Good/Easy）。自带 420 道 Go Game Guru 死活题，可在应用内导入自己的 SGF 题集，提供本地档案、排行榜、浅色 / 中色 / 深色主题与棋盘报告。纯静态、离线，中英双语。"
+        "en": "A tsumego (life-and-death) trainer: answer-tree judging with interactive refutation lines, an optional KataGo engine (Settings → KataGo engine: executable, model, visits), hints and spaced repetition (Again/Hard/Good/Easy). Ships with 420 Go Game Guru problems, imports your own SGF collections, and builds tag-filtered virtual collections across all problem folders. Local profiles with a startup player chooser and a leaderboard, Light / Medium / Dark themes and a board report. Static, offline, English or 简体中文.",
+        "zh": "围棋死活题训练器：按 SGF 答案树判定正解，走错时进入可交互的应对变化并给出解说；可选 KataGo 引擎（设置 → KataGo 引擎：可执行文件、权重、每手访问次数），另有提示、间隔复习（Again/Hard/Good/Easy）。自带 420 道 Go Game Guru 死活题，可导入自己的 SGF 题集，并能按标签跨全部题目文件夹建立虚拟题集。本地档案带启动时选择玩家与排行榜，另有浅色 / 中色 / 深色主题与棋盘报告。纯静态、离线，中英双语。"
       },
       "cta": {
         "en": "Train tsumego",
@@ -82,8 +82,8 @@
       "tags": ["go-tool", "study"],
       "badges": ["offline", "bilingual"],
       "repo": "https://github.com/lots/tsumego-trainer",
-      "version": "0.3.5",
-      "updated": "2026-12-31"
+      "version": "0.3.13",
+      "updated": "2027-01-01"
     },
     {
       "slug": "landbattle",

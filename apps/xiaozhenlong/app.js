@@ -1121,8 +1121,60 @@
       this.answerMoves = [];
       this.answerCaptures = 0;
       this.engineActive = false;
+      this.engineCrop = null;
       this.engineResult = null;
       this.gtpLog = "";
+    }
+    /** Set the crop rectangle (original SGF coordinates) used for engine moves. */
+    setEngineCrop(crop) {
+      if (!crop) {
+        this.engineCrop = null;
+        return;
+      }
+      const n = this.puzzle.size;
+      const x0 = Math.trunc(Number(crop.x0));
+      const y0 = Math.trunc(Number(crop.y0));
+      const x1 = Math.trunc(Number(crop.x1));
+      const y1 = Math.trunc(Number(crop.y1));
+      if (![x0, y0, x1, y1].every((v) => Number.isFinite(v)) || x0 < 0 || y0 < 0 || x1 >= n || y1 >= n || x1 < x0 || y1 < y0) {
+        this.engineCrop = null;
+        return;
+      }
+      this.engineCrop = { x0, y0, x1, y1 };
+    }
+    _cropBoardFrom(board) {
+      const c = this.engineCrop;
+      const w = c.x1 - c.x0 + 1;
+      const h = c.y1 - c.y0 + 1;
+      let cropped = import_go_board.default.fromDimensions(w, h);
+      for (let ly = 0; ly < h; ly += 1) {
+        for (let lx = 0; lx < w; lx += 1) {
+          const v = board.get([c.x0 + lx, c.y0 + ly]);
+          if (v) cropped = cropped.set([lx, ly], v);
+        }
+      }
+      return cropped;
+    }
+    /**
+     * Apply an engine-game move on a cropped copy of the full board (so captures
+     * at artificial crop edges match KataGo), then write the crop result back.
+     */
+    _applyEngineMoveOnCrop(board, color, x, y, opts) {
+      const c = this.engineCrop;
+      if (!c || x < c.x0 || x > c.x1 || y < c.y0 || y > c.y1) {
+        throw new Error("move outside engine crop");
+      }
+      const cropped = this._cropBoardFrom(board);
+      const moved = cropped.makeMove(color === "B" ? 1 : -1, [x - c.x0, y - c.y0], opts);
+      const captures = countCaptures(cropped, moved, color === "B" ? 1 : -1);
+      let out = board.clone();
+      for (let ly = 0; ly <= c.y1 - c.y0; ly += 1) {
+        for (let lx = 0; lx <= c.x1 - c.x0; lx += 1) {
+          const v = moved.get([lx, ly]);
+          if (board.get([c.x0 + lx, c.y0 + ly]) !== v) out = out.set([c.x0 + lx, c.y0 + ly], v);
+        }
+      }
+      return { board: out, captures };
     }
     get isSolved() {
       return this.status === "solved";
@@ -1294,8 +1346,13 @@
       if (this.engineActive) {
         if (this.turn !== this.puzzle.toPlay) return { ok: false, type: "ignored", reason: "not-your-turn" };
         if (!this.board.has([x, y])) return { ok: false, type: "ignored", reason: "out-of-board" };
+        const c = this.engineCrop;
         try {
-          this.board.makeMove(this.turn === "B" ? 1 : -1, [x, y], USER_MOVE_OPTS);
+          if (c && x >= c.x0 && x <= c.x1 && y >= c.y0 && y <= c.y1) {
+            this._cropBoardFrom(this.board).makeMove(this.turn === "B" ? 1 : -1, [x - c.x0, y - c.y0], USER_MOVE_OPTS);
+          } else if (!c) {
+            this.board.makeMove(this.turn === "B" ? 1 : -1, [x, y], USER_MOVE_OPTS);
+          }
         } catch (e) {
           return { ok: false, type: "illegal", reason: e.message };
         }
@@ -1327,6 +1384,7 @@
         node: this.node,
         turn: this.turn,
         engineActive: this.engineActive,
+        engineCrop: this.engineCrop,
         engineResult: this.engineResult,
         mode: this.mode,
         refutation: this.refutation,
@@ -1341,6 +1399,7 @@
       this.node = snapshot.node;
       this.turn = snapshot.turn;
       this.engineActive = snapshot.engineActive;
+      this.engineCrop = snapshot.engineCrop || null;
       this.engineResult = snapshot.engineResult;
       this.mode = snapshot.mode;
       this.refutation = snapshot.refutation;
@@ -1356,8 +1415,14 @@
       let after;
       let captures = 0;
       try {
-        after = before.makeMove(probe.color === "B" ? 1 : -1, [x, y], USER_MOVE_OPTS);
-        captures = countCaptures(before, after, probe.color === "B" ? 1 : -1);
+        if (this.engineCrop) {
+          const moved = this._applyEngineMoveOnCrop(before, probe.color, x, y, USER_MOVE_OPTS);
+          after = moved.board;
+          captures = moved.captures;
+        } else {
+          after = before.makeMove(probe.color === "B" ? 1 : -1, [x, y], USER_MOVE_OPTS);
+          captures = countCaptures(before, after, probe.color === "B" ? 1 : -1);
+        }
       } catch (e) {
         return { ok: false, reason: e.message };
       }
@@ -1383,8 +1448,14 @@
       let captures = 0;
       if (!pass) {
         try {
-          after = before.makeMove(engine.color === "B" ? 1 : -1, [engine.x, engine.y], REPLAY_OPTS);
-          captures = countCaptures(before, after, engine.color === "B" ? 1 : -1);
+          if (this.engineCrop) {
+            const moved = this._applyEngineMoveOnCrop(before, engine.color, engine.x, engine.y, REPLAY_OPTS);
+            after = moved.board;
+            captures = moved.captures;
+          } else {
+            after = before.makeMove(engine.color === "B" ? 1 : -1, [engine.x, engine.y], REPLAY_OPTS);
+            captures = countCaptures(before, after, engine.color === "B" ? 1 : -1);
+          }
         } catch (e) {
           return { ok: false, reason: e.message, phase: "engine" };
         }
@@ -1566,7 +1637,10 @@
       let engineActive = false;
       for (const h of this.history) {
         if (h.move) {
-          if (!h.move.pass) board = playRecorded(board, h.move);
+          if (!h.move.pass) {
+            const enginePhase = engineActive || !h.node;
+            board = enginePhase && this.engineCrop ? this._applyEngineMoveOnCrop(board, h.move.color, h.move.x, h.move.y, REPLAY_OPTS).board : playRecorded(board, h.move);
+          }
           turn = h.move.color === "B" ? "W" : "B";
         }
         if (h.node) node = h.node;
@@ -2503,7 +2577,7 @@
       engineEnable: "Play KataGo when my move leaves the recorded lines",
       engineOn: "On",
       engineOff: "Off",
-      engineEnableHint: "When on, a move outside the SGF tree hands the other side to KataGo. Recorded correct lines and recorded wrong/refutation lines keep the normal SGF flow. If the engine is unavailable or fails, the normal wrong-move feedback is used.",
+      engineEnableHint: "When on, a move outside the SGF tree hands the other side to KataGo. Recorded correct lines and recorded wrong/refutation lines keep the normal SGF flow. If the engine is unavailable or fails, the normal wrong-move feedback is used. When you are the attacker and KataGo defends, extra attacker stones are added along the open outside edges of the crop (border lines with no initial stones) in the engine-only position; they are not shown on the board but appear in the board-report SGF.",
       enginePath: "KataGo executable",
       engineModel: "Model file (.bin.gz)",
       engineConfig: "GTP config file",
@@ -2512,6 +2586,7 @@
       engineStatusChecking: "Checking KataGo\u2026",
       engineStatusAvailable: "KataGo found \u2014 it starts on demand",
       engineStatusUnavailable: "KataGo unavailable: {detail}",
+      engineStatusTimeout: "status check timed out",
       engineCheckingLabel: "Checking\u2026",
       engineEnableFail: "Cannot enable KataGo: {msg}",
       engineTestBtn: "Test engine",
@@ -2522,7 +2597,7 @@
       engineNotDetected: "local engine server not reachable",
       engineDefaultsNote: "Local defaults for this device; change the paths for another installation.",
       engineThinkingTitle: "KataGo is thinking\u2026",
-      engineThinkingBody: "Your move leaves the recorded lines. KataGo is choosing the reply.",
+      engineThinkingBody: "Your move leaves the recorded lines. KataGo is choosing the reply. You can Undo or choose Next problem to cancel.",
       engineModeTitle: "Playing against KataGo",
       engineModeBody: "You have left the stored lines. KataGo is now taking the other side.",
       engineModeHint: "Two consecutive passes end the game; Resign ends it immediately. Undo or Next problem also leaves this engine game.",
@@ -2934,7 +3009,7 @@
       engineEnable: "\u5F53\u6211\u7684\u7740\u6CD5\u8D70\u51FA\u9898\u76EE\u8BB0\u5F55\u7684\u53D8\u5316\u65F6\uFF0C\u7531 KataGo \u63A5\u624B\u4E0B\u68CB",
       engineOn: "\u5F00",
       engineOff: "\u5173",
-      engineEnableHint: "\u5F00\u542F\u540E\uFF0C\u53EA\u6709\u8D70\u51FA SGF \u53D8\u5316\u6811\u7684\u7740\u6CD5\u624D\u4EA4\u7ED9 KataGo \u4EE3\u8868\u53E6\u4E00\u65B9\u843D\u5B50\uFF1B\u8BB0\u5F55\u7684\u6B63\u89E3\u7EBF\u4E0E\u9519\u8BEF\u9A73\u7740\u7EBF\u4ECD\u6309 SGF \u6D41\u7A0B\u8D70\u3002\u5F15\u64CE\u4E0D\u53EF\u7528\u6216\u8BF7\u6C42\u5931\u8D25\u65F6\uFF0C\u4ECD\u6309\u666E\u901A\u9519\u8BEF\u7740\u6CD5\u53CD\u9988\u5904\u7406\u3002",
+      engineEnableHint: "\u5F00\u542F\u540E\uFF0C\u53EA\u6709\u8D70\u51FA SGF \u53D8\u5316\u6811\u7684\u7740\u6CD5\u624D\u4EA4\u7ED9 KataGo \u4EE3\u8868\u53E6\u4E00\u65B9\u843D\u5B50\uFF1B\u8BB0\u5F55\u7684\u6B63\u89E3\u7EBF\u4E0E\u9519\u8BEF\u9A73\u7740\u7EBF\u4ECD\u6309 SGF \u6D41\u7A0B\u8D70\u3002\u5F15\u64CE\u4E0D\u53EF\u7528\u6216\u8BF7\u6C42\u5931\u8D25\u65F6\uFF0C\u4ECD\u6309\u666E\u901A\u9519\u8BEF\u7740\u6CD5\u53CD\u9988\u5904\u7406\u3002\u5F53\u4F60\u4E3A\u653B\u51FB\u65B9\u3001KataGo \u4E3A\u9632\u5B88\u65B9\u65F6\uFF0C\u4EC5\u53D1\u7ED9\u5F15\u64CE\u7684\u5C40\u9762\u4F1A\u6CBF\u88C1\u526A\u8303\u56F4\u5185\u6CA1\u6709\u521D\u59CB\u68CB\u5B50\u7684\u5916\u4FA7\u8FB9\u7F18\u4E3A\u653B\u51FB\u65B9\u589E\u52A0\u68CB\u5B50\uFF1B\u8FD9\u4E9B\u68CB\u5B50\u4E0D\u4F1A\u663E\u793A\u5728\u68CB\u76D8\u4E0A\uFF0C\u4F46\u4F1A\u51FA\u73B0\u5728\u68CB\u76D8\u62A5\u544A\u7684 SGF \u4E2D\u3002",
       enginePath: "KataGo \u53EF\u6267\u884C\u6587\u4EF6",
       engineModel: "\u6A21\u578B\u6587\u4EF6\uFF08.bin.gz\uFF09",
       engineConfig: "GTP \u914D\u7F6E\u6587\u4EF6",
@@ -2943,6 +3018,7 @@
       engineStatusChecking: "\u6B63\u5728\u68C0\u67E5 KataGo\u2026",
       engineStatusAvailable: "\u5DF2\u627E\u5230 KataGo\u2014\u2014\u9996\u6B21\u9700\u8981\u65F6\u542F\u52A8",
       engineStatusUnavailable: "KataGo \u4E0D\u53EF\u7528\uFF1A{detail}",
+      engineStatusTimeout: "\u72B6\u6001\u68C0\u67E5\u8D85\u65F6",
       engineCheckingLabel: "\u68C0\u67E5\u4E2D\u2026",
       engineEnableFail: "\u65E0\u6CD5\u5F00\u542F KataGo\uFF1A{msg}",
       engineTestBtn: "\u6D4B\u8BD5\u5F15\u64CE",
@@ -2953,7 +3029,7 @@
       engineNotDetected: "\u65E0\u6CD5\u8FDE\u63A5\u672C\u5730\u5F15\u64CE\u670D\u52A1",
       engineDefaultsNote: "\u8FD9\u662F\u672C\u673A\u7684\u9ED8\u8BA4\u8DEF\u5F84\uFF1B\u6362\u4E00\u53F0\u673A\u5668\u65F6\u8BF7\u4FEE\u6539\u3002",
       engineThinkingTitle: "KataGo \u6B63\u5728\u601D\u8003\u2026",
-      engineThinkingBody: "\u4F60\u7684\u7740\u6CD5\u8D70\u51FA\u4E86\u9898\u76EE\u8BB0\u5F55\u7684\u53D8\u5316\uFF0CKataGo \u6B63\u5728\u4E3A\u53E6\u4E00\u65B9\u9009\u62E9\u5E94\u624B\u3002",
+      engineThinkingBody: "\u4F60\u7684\u7740\u6CD5\u8D70\u51FA\u4E86\u9898\u76EE\u8BB0\u5F55\u7684\u53D8\u5316\uFF0CKataGo \u6B63\u5728\u4E3A\u53E6\u4E00\u65B9\u9009\u62E9\u5E94\u624B\u3002\u53EF\u70B9\u64A4\u9500\u6216\u4E0B\u4E00\u9898\u53D6\u6D88\u3002",
       engineModeTitle: "\u6B63\u5728\u4E0E KataGo \u5BF9\u5F08",
       engineModeBody: "\u5C40\u9762\u5DF2\u7ECF\u79BB\u5F00\u9898\u76EE\u5206\u652F\uFF0C\u73B0\u5728\u7531 KataGo \u4EE3\u8868\u53E6\u4E00\u65B9\u843D\u5B50\u3002",
       engineModeHint: "\u53CC\u65B9\u8FDE\u7EED\u505C\u4E00\u624B\u5373\u7EC8\u5C40\uFF1B\u8BA4\u8F93\u4F1A\u7ACB\u5373\u7ED3\u675F\u3002\u64A4\u9500\u6216\u201C\u4E0B\u4E00\u9898\u201D\u4E5F\u53EF\u79BB\u5F00\u8FD9\u76D8\u5F15\u64CE\u5BF9\u5C40\u3002",
@@ -3446,7 +3522,7 @@
 
   // src/version.js
   var APP_NAME = "Tsumego Trainer";
-  var APP_VERSION = "0.3.13";
+  var APP_VERSION = "0.3.14";
 
   // src/role-inference.js
   var WORD = { B: "black", W: "white" };
@@ -3535,12 +3611,55 @@
   }
 
   // src/komi.js
-  function komiForCrop(cols, rows) {
-    return Math.ceil(cols * rows / 2 + 0.5);
+  function komiForCrop(cols, rows, initialStones = 0) {
+    const area = cols * rows;
+    const stones = Number(initialStones);
+    const clamped = Number.isFinite(stones) ? Math.max(0, Math.min(area, Math.trunc(stones))) : 0;
+    return area - clamped;
   }
-  function signedKomiForCrop(cols, rows, defender) {
-    const komi = komiForCrop(cols, rows);
+  function signedKomiForCrop(cols, rows, defender, initialStones = 0) {
+    const komi = komiForCrop(cols, rows, initialStones);
     return defender === "B" ? -komi : komi;
+  }
+
+  // src/crop-fortify.js
+  var codeAt = (x, y) => String.fromCharCode(97 + x) + String.fromCharCode(97 + y);
+  function outsideFortificationCodes({ cols, rows, occupied = [] }) {
+    const used = occupied instanceof Set ? occupied : new Set(occupied || []);
+    const seen = /* @__PURE__ */ new Set();
+    const result = [];
+    const add = (x, y) => {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+      const code = codeAt(x, y);
+      if (used.has(code) || seen.has(code)) return;
+      seen.add(code);
+      result.push(code);
+    };
+    const colHasStone = (x) => {
+      for (let y = 0; y < rows; y += 1) if (used.has(codeAt(x, y))) return true;
+      return false;
+    };
+    const rowHasStone = (y) => {
+      for (let x = 0; x < cols; x += 1) if (used.has(codeAt(x, y))) return true;
+      return false;
+    };
+    const open = {
+      left: !colHasStone(0),
+      right: !colHasStone(cols - 1),
+      top: !rowHasStone(0),
+      bottom: !rowHasStone(rows - 1)
+    };
+    const ys = [];
+    if (open.bottom) for (let y = rows - 1; y >= 0; y -= 2) ys.push(y);
+    else for (let y = 0; y < rows; y += 2) ys.push(y);
+    if (open.left) for (const y of ys) add(0, y);
+    if (open.right) for (const y of ys) add(cols - 1, y);
+    const xs = [];
+    if (open.right) for (let x = cols - 1; x >= 0; x -= 2) xs.push(x);
+    else for (let x = 0; x < cols; x += 2) xs.push(x);
+    if (open.top) for (const x of xs) add(x, 0);
+    if (open.bottom) for (const x of xs) add(x, rows - 1);
+    return result;
   }
 
   // src/collection-core.js
@@ -4354,6 +4473,8 @@ ${oldText}`];
     // shown under the KataGo toggle/test button
     engineTestMessage: "",
     // success message after the explicit test
+    engineLastFailure: null,
+    // { detail, at } persisted last engine failure
     engineStatusTimer: null,
     engineStatusToken: null
   };
@@ -4530,12 +4651,50 @@ ${oldText}`];
     el.setAttribute("aria-label", info.title);
     el.innerHTML = esc(info.text);
   }
-  async function fetchEngineStatus() {
+  var ENGINE_FAILURE_KEY = "tsumego.engine-failure";
+  function loadEngineFailure() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(ENGINE_FAILURE_KEY) || "null");
+      if (raw && typeof raw.detail === "string" && raw.detail.trim()) {
+        return { detail: raw.detail.trim().slice(0, 1e3), at: Number(raw.at) || 0 };
+      }
+    } catch (e) {
+    }
+    return null;
+  }
+  function markEngineFailure(detail) {
+    const message = String(detail || t("engineNotDetected")).trim().slice(0, 1e3);
+    app.engineLastFailure = { detail: message, at: Date.now() };
+    app.engineStatus = { state: "unavailable", detail: message };
+    try {
+      window.localStorage.setItem(ENGINE_FAILURE_KEY, JSON.stringify(app.engineLastFailure));
+    } catch (e) {
+    }
+    updateEngineStatusDom();
+    updateEngineBadgeDom();
+  }
+  function clearEngineFailure() {
+    app.engineLastFailure = null;
+    try {
+      window.localStorage.removeItem(ENGINE_FAILURE_KEY);
+    } catch (e) {
+    }
+  }
+  function markEngineAvailable() {
+    clearEngineFailure();
+    app.engineStatus = { state: "available", detail: "" };
+    updateEngineStatusDom();
+    updateEngineBadgeDom();
+  }
+  async function fetchEngineStatus(timeoutMs = 8e3) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const r = await fetch("__engine/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...engineRequestConfig(), enabled: engineEnabled() })
+        body: JSON.stringify({ ...engineRequestConfig(), enabled: engineEnabled() }),
+        signal: controller.signal
       });
       const body = await r.json().catch(() => null);
       if (r.ok && body && body.ok) {
@@ -4547,7 +4706,9 @@ ${oldText}`];
       }
       return { state: "unavailable", detail: body && body.error || `HTTP ${r.status}` };
     } catch (e) {
-      return { state: "unavailable", detail: t("engineNotDetected") };
+      return { state: "unavailable", detail: e && e.name === "AbortError" ? t("engineStatusTimeout") : t("engineNotDetected") };
+    } finally {
+      clearTimeout(timer);
     }
   }
   async function checkEngineStatus() {
@@ -4559,7 +4720,12 @@ ${oldText}`];
     updateEngineBadgeDom();
     const result = await fetchEngineStatus();
     if (app.engineStatusToken !== token) return;
-    app.engineStatus = result;
+    if (result.state === "available") {
+      app.engineStatus = app.engineLastFailure ? { state: "unavailable", detail: app.engineLastFailure.detail } : { state: "available", detail: "" };
+    } else {
+      markEngineFailure(result.detail);
+      return;
+    }
     updateEngineStatusDom();
     updateEngineBadgeDom();
   }
@@ -4582,12 +4748,14 @@ ${oldText}`];
     if (result.state !== "available") {
       app.store.settings.engine.enabled = false;
       app.engineEnableError = t("engineEnableFail", { msg: result.detail || t("engineNotDetected") });
+      markEngineFailure(result.detail || t("engineNotDetected"));
       saveStore2();
       render();
       return;
     }
     app.store.settings.engine.enabled = true;
     app.engineEnableError = "";
+    markEngineAvailable();
     saveStore2();
     render();
   }
@@ -4600,11 +4768,11 @@ ${oldText}`];
     render();
     try {
       const result = await postEngineJson("__engine/test", engineRequestConfig());
-      app.engineStatus = { state: "available", detail: "" };
+      markEngineAvailable();
       app.engineTestMessage = t("engineTestOk", { name: result.name || "KataGo", version: result.version || "" });
     } catch (e) {
       const message = String(e && e.message || e || "");
-      app.engineStatus = { state: "unavailable", detail: message };
+      markEngineFailure(message);
       app.engineEnableError = t("engineTestFail", { msg: message });
     }
     app.engineChecking = false;
@@ -5135,7 +5303,7 @@ ${oldText}`];
     };
     for (const h of s.history) add(h.move);
     for (const mv of extraMoves) add(mv);
-    return { sgfText: buildInitialCropSgf(s.puzzle, geom, inferRoles(s.puzzle)), moves };
+    return { sgfText: buildInitialCropSgf(s.puzzle, geom, inferRoles(s.puzzle), { forEngine: true }), moves };
   }
   async function postEngineJson(path, body) {
     const r = await fetch(path, {
@@ -5175,9 +5343,7 @@ ${oldText}`];
     const token = beginEngineWait("engineThinking");
     postEngineJson("__engine/move", { ...engineRequestConfig(), ...payload, color: engineColor }).then((result) => {
       if (app.engineRequestToken !== token || app.session !== s) return;
-      app.engineStatus = { state: "available", detail: "" };
-      updateEngineStatusDom();
-      updateEngineBadgeDom();
+      markEngineAvailable();
       setGtpLog(s, result.gtpLog);
       if (result.resign) {
         app.engineRequestToken = null;
@@ -5224,9 +5390,7 @@ ${oldText}`];
       const message = String(err && err.message || err || "");
       s.restoreTurnSnapshot(snapshot);
       setGtpLog(s, err && err.gtpLog);
-      app.engineStatus = { state: "unavailable", detail: message };
-      updateEngineStatusDom();
-      updateEngineBadgeDom();
+      markEngineFailure(message);
       if (s.engineActive) {
         app.feedback = { kind: "engineError", message };
         render();
@@ -5241,13 +5405,44 @@ ${oldText}`];
       }
     });
   }
-  function requestEngineTurn(s, probe, ox, oy, x, y, geom) {
+  async function requestEngineTurn(s, probe, ox, oy, x, y, geom) {
     const [dx, dy] = transformPoint(app.form, ox, oy, s.puzzle.size);
     if (dx < geom.x0 || dx >= geom.x0 + geom.cols || dy < geom.y0 || dy >= geom.y0 + geom.rows) {
       showToast(t("engineOutsideCrop"));
       return;
     }
+    let unavailable = null;
+    if (app.engineLastFailure) {
+      unavailable = app.engineLastFailure.detail;
+    } else if (app.engineStatus.state === "unavailable") {
+      unavailable = app.engineStatus.detail || t("engineNotDetected");
+    } else if (app.engineStatus.state !== "available") {
+      const token = {};
+      app.engineRequestToken = token;
+      app.engineThinking = true;
+      const checked = await fetchEngineStatus(4e3);
+      if (app.engineRequestToken !== token || app.session !== s) return;
+      app.engineRequestToken = null;
+      app.engineThinking = false;
+      if (checked.state === "available") {
+        markEngineAvailable();
+      } else {
+        markEngineFailure(checked.detail || t("engineNotDetected"));
+        unavailable = checked.detail || t("engineNotDetected");
+      }
+    }
+    if (unavailable) {
+      if (s.engineActive) {
+        app.feedback = { kind: "engineError", message: unavailable };
+        render();
+        return;
+      }
+      showToast(t("engineFallbackNotice", { msg: unavailable }));
+      handleMoveResult(s, x, y, s.tryMove(ox, oy));
+      return;
+    }
     const engineColor = probe.color === "B" ? "W" : "B";
+    s.setEngineCrop(s.puzzle.view && s.puzzle.view.crop);
     let payload;
     try {
       payload = buildEnginePosition(s, geom, [{ color: probe.color, x: ox, y: oy }]);
@@ -5303,9 +5498,7 @@ ${oldText}`];
     const token = beginEngineWait("engineScoring");
     postEngineJson("__engine/score", { ...engineRequestConfig(), ...payload }).then((result) => {
       if (app.engineRequestToken !== token || app.session !== s) return;
-      app.engineStatus = { state: "available", detail: "" };
-      updateEngineStatusDom();
-      updateEngineBadgeDom();
+      markEngineAvailable();
       app.engineRequestToken = null;
       app.engineThinking = false;
       setGtpLog(s, result.gtpLog);
@@ -5335,9 +5528,7 @@ ${oldText}`];
       app.engineThinking = false;
       if (snapshot) s.restoreTurnSnapshot(snapshot);
       setGtpLog(s, err && err.gtpLog);
-      app.engineStatus = { state: "unavailable", detail: String(err && err.message || err || "") };
-      updateEngineStatusDom();
-      updateEngineBadgeDom();
+      markEngineFailure(String(err && err.message || err || ""));
       app.feedback = { kind: "engineError", message: String(err && err.message || err || "") };
       render();
     });
@@ -5362,6 +5553,7 @@ ${oldText}`];
       if (app.engineRequestToken !== token || app.session !== s) return;
       app.engineRequestToken = null;
       app.engineThinking = false;
+      markEngineAvailable();
       setGtpLog(s, result.gtpLog);
       removeDeadStonesFromScore(s, geom, result.ownership);
       render();
@@ -5369,6 +5561,7 @@ ${oldText}`];
       if (app.engineRequestToken !== token || app.session !== s) return;
       app.engineRequestToken = null;
       app.engineThinking = false;
+      markEngineFailure(String(err && err.message || err || ""));
       setGtpLog(s, err && err.gtpLog);
       render();
     });
@@ -5377,6 +5570,11 @@ ${oldText}`];
     const s = app.session;
     if (!s || app.modal || app.engineThinking || !engineEnabled()) return;
     if (!s.engineActive || s.engineGameOver) return;
+    if (app.engineLastFailure || app.engineStatus.state === "unavailable") {
+      app.feedback = { kind: "engineError", message: app.engineLastFailure && app.engineLastFailure.detail || app.engineStatus.detail || t("engineNotDetected") };
+      render();
+      return;
+    }
     const geom = boardGeometry(s.puzzle, "crop", app.form);
     const previousPass = s.consecutivePasses() >= 1;
     const snapshot = s.takeTurnSnapshot();
@@ -5827,7 +6025,7 @@ ${oldText}`];
     </div>
   </section>`;
   }
-  function buildInitialCropSgf(puzzle, geom, roles) {
+  function buildInitialCropSgf(puzzle, geom, roles, options = {}) {
     const initialMap = Array.from({ length: puzzle.size }, () => new Array(puzzle.size).fill(0));
     for (const stone of puzzle.setup) initialMap[stone.y][stone.x] = stone.color === "B" ? 1 : -1;
     const setupMap = transformSignMap(initialMap, app.form, puzzle.size);
@@ -5843,9 +6041,20 @@ ${oldText}`];
       }
     }
     const sizeLabel = geom.cols === geom.rows ? String(geom.cols) : `${geom.cols}:${geom.rows}`;
-    const komi = signedKomiForCrop(geom.cols, geom.rows, roles.defender);
+    const komi = signedKomiForCrop(geom.cols, geom.rows, roles.defender, ab.length + aw.length);
     const side = puzzle.toPlay === "W" ? "W" : "B";
-    let sgfText = `(;FF[4]GM[1]CA[UTF-8]SZ[${sizeLabel}]KM[${komi}]PL[${side}]`;
+    if (options.forEngine && roles && roles.attacker === side && roles.defender && roles.defender !== side) {
+      const extra = outsideFortificationCodes({
+        cols: geom.cols,
+        rows: geom.rows,
+        occupied: /* @__PURE__ */ new Set([...ab, ...aw])
+      });
+      if (extra.length) {
+        if (side === "B") ab.push(...extra);
+        else aw.push(...extra);
+      }
+    }
+    let sgfText = `(;FF[4]GM[1]CA[UTF-8]SZ[${sizeLabel}]KM[${komi}]RU[Chinese]PL[${side}]`;
     if (ab.length) sgfText += `AB[${ab.join("][")}]`;
     if (aw.length) sgfText += `AW[${aw.join("][")}]`;
     return sgfText + ")";
@@ -5900,7 +6109,7 @@ ${oldText}`];
         else if (sign < 0) white += 1;
       }
     }
-    const sgfText = buildInitialCropSgf(puzzle, geom, roles);
+    const sgfText = buildInitialCropSgf(puzzle, geom, roles, { forEngine: true });
     const rawProblem = PROBLEM_BY_ID.get(app.currentId);
     const tags = reportTagLabels(rawProblem);
     return `<aside class="board-report" role="note" aria-label="${esc(t("reportBoard"))}">
@@ -7379,6 +7588,10 @@ ${oldText}`];
           app.store.settings.engine.enabled = false;
           app.engineEnableError = "";
           app.engineTestMessage = "";
+          clearEngineFailure();
+          app.engineStatus = { state: "idle", detail: "" };
+          updateEngineStatusDom();
+          updateEngineBadgeDom();
           saveStore2();
           render();
           return;
@@ -7450,6 +7663,7 @@ ${oldText}`];
           eng[field2] = e.target.value;
         } else return;
         saveStore2();
+        clearEngineFailure();
         app.engineStatus = { state: "idle", detail: "" };
         app.engineEnableError = "";
         app.engineTestMessage = "";
@@ -7568,6 +7782,10 @@ ${oldText}`];
     rebuildDataset();
     app.store = loadStore(window.localStorage, navigator.language);
     pruneUnknownProblems(app.store, (id) => PROBLEM_BY_ID.has(id));
+    app.engineLastFailure = loadEngineFailure();
+    if (app.engineLastFailure) {
+      app.engineStatus = { state: "unavailable", detail: app.engineLastFailure.detail };
+    }
     wireEvents();
     window.__tsumego = {
       getState: () => {
@@ -7642,6 +7860,13 @@ ${oldText}`];
         if (!m || m.color !== s.puzzle.toPlay) return null;
         const [x, y] = transformPoint(app.form, m.x, m.y, s.puzzle.size);
         return { x, y, color: m.color, originalX: m.x, originalY: m.y };
+      },
+      // Test hook: the exact engine payload (including engine-only hidden
+      // reinforcement stones) for the current session/position.
+      enginePosition: () => {
+        const s = app.session;
+        if (!s || !app.geom) return null;
+        return buildEnginePosition(s, app.geom);
       },
       // test helpers for the "8 forms" feature: set a specific form / restart the
       // current problem in a fresh session (which picks a new random form).
